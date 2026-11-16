@@ -261,20 +261,20 @@ release() {
   git -C "$REPO" add apps/self-hosted/src/service/service-status.ts apps/self-hosted/src/change.ts \
     apps/self-hosted/docker/nginx/dashboard.conf.template
   git -C "$REPO" commit -q -m "$3"
-  git -C "$REPO" tag "@powersync-dashboard/self-hosted@$1"
+  git -C "$REPO" tag "v$1"
   git -C "$REPO" rev-parse HEAD
 }
 
 notes() {
   run bash -c 'cd "$1" && shift && "$@"' _ "$REPO" "$RELEASE_DIR/release-notes.sh" \
-    --image ghcr.io/example/powersync-dashboard --digest sha256:abc "$@"
+    --image example/powersync-dashboard --digest sha256:abc "$@"
 }
 
 first=$(release 0.1.0 1.27.0 'feat: first release' 'location = /api/admin/v1/diagnostics {}')
 notes --version 0.1.0 --sha "$first" --previous-version ''
 expect_success "the first release's notes are written"
 expect_output "the notes state the Minimum Service Version" '**Minimum Service Version: 1.27.0**'
-expect_output "the notes name both tags" '`ghcr.io/example/powersync-dashboard:0.1.0`, `ghcr.io/example/powersync-dashboard:0.1`'
+expect_output "the notes name both tags" '`example/powersync-dashboard:0.1.0`, `example/powersync-dashboard:0.1`'
 expect_output "the first release's notes say it is the first" 'First release. Requires PowerSync Service 1.27.0'
 
 patch=$(release 0.1.1 1.27.0 'fix: a patch')

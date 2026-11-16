@@ -1,0 +1,27 @@
+#  Publishes a dev build of the Self-hosted Dashboard from `main`, by hand.
+#
+#  Runs the same checks and container tests as a release (self-hosted-build.yml), then pushes
+#  `powersync/powersync-dashboard:dev-<YYYYMMDDHHMMSS>` to Docker Hub, named by the UTC build time,
+#  which the app shows as version `X.Y.Z-dev.<YYYYMMDDHHMMSS>`. Every run gets its own tag. Its
+#  version label fails the release's check, so a dev build can never be released.
+#
+name: Dev Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    # This repository has only `main`; a dev build is always a build of it.
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/self-hosted-build.yml
+    permissions:
+      contents: read
+      id-token: write # To log in to Docker Hub through its OIDC connection
+    with:
+      ref: ${{ github.sha }}
+      mode: dev

@@ -1,0 +1,261 @@
+#  Checks and builds the Self-hosted Dashboard image (ADR-0014). A reusable workflow, never run on
+#  its own. It is mirrored as it is to powersync-ja/powersync-dashboard-self-hosted (ADR-0015):
+#
+#  - In the private repository, self-hosted.yml calls it for pull requests, in `check` mode only.
+#  - In the mirror, dev.yml calls it for dev builds and release.yml for releases. Images are
+#    published only from there.
+#
+#  Builds the app and its workspace packages from public packages only, runs the container tests
+#  against the image, then builds the image for every release platform, with its SBOM and
+#  provenance attached. What happens to that image depends on `mode`:
+#
+#  - `check`: nothing is pushed. Pull requests and release dry runs.
+#  - `dev`: pushed to Docker Hub as `powersync/powersync-dashboard:dev-<YYYYMMDDHHMMSS>`, the UTC
+#    build time, which the app shows as version `X.Y.Z-dev.<YYYYMMDDHHMMSS>`. Its version label
+#    fails the release's check, so it can never be released.
+#  - `release`: pushed untagged, by digest, as version `X.Y.Z` from package.json. The release
+#    validates that digest and promotes it to `X.Y.Z` and `X.Y` without rebuilding it.
+#
+#  Nothing here reads a secret: the image and the app must build from public sources only
+#  (ADR-0013), and the push logs in to Docker Hub through its OIDC connection, in the `dockerhub`
+#  environment. A `check` takes no environment and never logs in.
+#
+#  No workflow-level concurrency: in a called workflow `github.workflow` is the caller's name, so a
+#  group here would wait on the caller's own run. Callers set their own.
+name: Self-hosted Build
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check and build
+        required: true
+        type: string
+      mode:
+        description: check, dev or release
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: The pushed image's digest, in release and dev mode
+        value: ${{ jobs.image.outputs.digest }}
+      version:
+        description: The version the image is labelled with
+        value: ${{ jobs.image.outputs.version }}
+
+env:
+  # Docker Hub. `DOCKERHUB_NAMESPACE` is the organization the OIDC connection belongs to.
+  IMAGE_REPOSITORY: powersync/powersync-dashboard
+  DOCKERHUB_NAMESPACE: powersync
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Credential-free Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      # Deliberately no `cache`: a store restored from a run that had registry credentials could
+      # hold a private package, and hide a new dependency on one.
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      # The same pruned workspace the image installs: the app, the workspace packages it depends
+      # on, and a lockfile with only their dependencies.
+      - name: Prune the workspace to the Self-hosted Dashboard
+        run: |
+          TURBO_VERSION=$(node -p "require('./package.json').devDependencies.turbo")
+          pnpm dlx "turbo@$TURBO_VERSION" prune @powersync-dashboard/self-hosted --out-dir "$RUNNER_TEMP/self-hosted"
+
+      - name: Install public packages only
+        working-directory: ${{ runner.temp }}/self-hosted
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint, type-check, test and build
+        working-directory: ${{ runner.temp }}/self-hosted
+        run: pnpm turbo run lint typecheck test build --filter=@powersync-dashboard/self-hosted...
+
+  image:
+    name: Image
+    # The image is pushed only once the app has built, been tested, and passed its container tests.
+    needs: build
+    runs-on: ubuntu-latest
+    # The Docker Hub OIDC connection trusts this environment's jobs only. A check pushes nothing
+    # and takes no environment.
+    environment: ${{ inputs.mode != 'check' && 'dockerhub' || '' }}
+    permissions:
+      contents: read
+      id-token: write # To log in to Docker Hub through its OIDC connection, for a dev or release build
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+      version: ${{ steps.version.outputs.version }}
+    env:
+      MODE: ${{ inputs.mode }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+
+      # The version comes from the same package.json the SPA reads its displayed version from, and
+      # the release reads the version it releases from. The revision is the checked-out commit,
+      # which on a re-run of a release is not the run's own commit. The commit time, rather than
+      # the build time, keeps the created label the same when a commit is rebuilt.
+      #
+      # A dev build is named by its build time instead, so every run gets its own tag and nothing
+      # overwrites one; its commit is in the revision label and the provenance. The SPA shows the
+      # same `-dev.<build time>` version, since the Dockerfile builds it with VERSION.
+      - name: Image version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION=$(jq -r .version apps/self-hosted/package.json)
+          TAG=""
+          case "$MODE" in
+            check | release) ;;
+            dev)
+              BUILT=$(date -u +%Y%m%d%H%M%S)
+              VERSION="$VERSION-dev.$BUILT"
+              TAG="$IMAGE_REPOSITORY:dev-$BUILT"
+              ;;
+            *)
+              echo "::error::Unknown mode '$MODE'; expected check, dev or release."
+              exit 1
+              ;;
+          esac
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "revision=$(git rev-parse HEAD)"
+            echo "created=$(git log -1 --format=%cI)"
+          } >> "$GITHUB_OUTPUT"
+
+      # The OCI labels, and the same values as manifest and index annotations, which registries
+      # read for a multi-platform image. Each value given here replaces the action's default:
+      # `version` and `revision` are what the release checks, and `created` is the commit time
+      # rather than the build time. The tag comes from the step above, not from this action.
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE_REPOSITORY }}
+          labels: |
+            org.opencontainers.image.title=PowerSync Self-hosted Dashboard
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.version.outputs.revision }}
+            org.opencontainers.image.created=${{ steps.version.outputs.created }}
+            org.opencontainers.image.vendor=Journey Mobile, Inc
+            org.opencontainers.image.licenses=Apache-2.0
+          annotations: |
+            org.opencontainers.image.title=PowerSync Self-hosted Dashboard
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.version.outputs.revision }}
+            org.opencontainers.image.created=${{ steps.version.outputs.created }}
+            org.opencontainers.image.vendor=Journey Mobile, Inc
+            org.opencontainers.image.licenses=Apache-2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+
+      # The nginx stage runs one command per platform; the SPA builds once, natively.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build the image for the container tests
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/self-hosted/docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: powersync-self-hosted-dashboard:test
+          # The container tests read the version label. Annotations are left to the multi-platform
+          # build: this single-platform image is loaded into the local Docker image store.
+          labels: ${{ steps.meta.outputs.labels }}
+          # Build args are recorded in the provenance attached to the image: never pass a secret
+          # as one.
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
+
+      - name: Run container tests
+        env:
+          IMAGE: powersync-self-hosted-dashboard:test
+        run: apps/self-hosted/docker/test/container-test.sh
+
+      # No password: the action exchanges the job's OIDC token for a short-lived Docker Hub token.
+      - name: Log in to Docker Hub
+        if: inputs.mode == 'dev' || inputs.mode == 'release'
+        uses: docker/login-action@v4 # v4.5.0 or later, for OIDC
+        with:
+          username: ${{ env.DOCKERHUB_NAMESPACE }}
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTION_ID }}
+
+      # Reuses the layers built above. A dev build is pushed with its tag; a release build is pushed
+      # by digest alone, so only a promoted release ever gets a version tag; a check pushes nothing.
+      - name: Build the image for every release platform
+        id: image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/self-hosted/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          sbom: true
+          provenance: mode=max
+          push: ${{ inputs.mode == 'dev' }}
+          tags: ${{ steps.version.outputs.tag }}
+          outputs: ${{ inputs.mode == 'release' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE_REPOSITORY) || '' }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          REVISION: ${{ steps.version.outputs.revision }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          {
+            case "$MODE" in
+              release)
+                echo "Release build of \`$VERSION\`, pushed untagged until the release promotes it"
+                echo ""
+                echo "- Image: \`$IMAGE_REPOSITORY@$DIGEST\`"
+                echo "- Commit: \`$REVISION\`"
+                echo "- Platforms: \`linux/amd64\`, \`linux/arm64\`"
+                ;;
+              dev)
+                echo "Dev build \`$TAG\`, which can never be released"
+                echo ""
+                echo "- Version: \`$VERSION\`"
+                echo "- Branch: \`$GITHUB_REF_NAME\`"
+                echo "- Commit: \`$REVISION\`"
+                echo "- Digest: \`$DIGEST\`"
+                echo "- Platforms: \`linux/amd64\`, \`linux/arm64\`"
+                echo ""
+                echo "\`\`\`bash"
+                echo "docker pull $TAG"
+                echo "\`\`\`"
+                ;;
+              *)
+                echo "Built version \`$VERSION\` for \`linux/amd64\` and \`linux/arm64\`. Nothing was pushed."
+                ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"

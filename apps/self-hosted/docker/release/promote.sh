@@ -117,7 +117,7 @@ done
 LABELS=$(labels "$BUILD")
 BUILT_VERSION=$(distinct_label "$LABELS" org.opencontainers.image.version)
 if [ "$BUILT_VERSION" != "$VERSION" ]; then
-  error "$BUILD was built as version '$BUILT_VERSION', not $VERSION. The release tag must match apps/self-hosted/package.json at the tagged commit."
+  error "$BUILD was built as version '$BUILT_VERSION', not $VERSION. A release is of the version in apps/self-hosted/package.json at the released commit."
 fi
 BUILT_REVISION=$(distinct_label "$LABELS" org.opencontainers.image.revision)
 if [ "$BUILT_REVISION" != "$SHA" ]; then

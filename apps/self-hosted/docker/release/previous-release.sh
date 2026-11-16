@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints the newest published image version below VERSION, or nothing for the first release.
-# Git tags enumerate release attempts; only versions present in the registry are baselines.
+# Git tags (`vX.Y.Z`, created when a release's draft GitHub Release is published) enumerate the
+# releases; only versions present in the registry are baselines.
 # Run from a clone with all release tags fetched, with Docker logged in to the registry.
 
 set -euo pipefail
@@ -12,11 +13,10 @@ fi
 
 IMAGE=$1
 VERSION=$2
-PREFIX='@powersync-dashboard/self-hosted@'
+PREFIX='v'
 
-# Newest first: stop at the first version that customers can actually pull. A GitHub Release
-# need not exist yet: its creation can fail after the image was successfully published.
-TAGS=$(git tag -l "$PREFIX*" --sort=-version:refname)
+# Newest first: stop at the first version that customers can actually pull.
+TAGS=$(git tag -l "$PREFIX[0-9]*" --sort=-version:refname)
 for tag in $TAGS; do
   candidate=${tag#"$PREFIX"}
   [[ "$candidate" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue

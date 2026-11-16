@@ -3,7 +3,7 @@
 #
 #   apps/self-hosted/docker/release/release-notes.sh --version X.Y.Z --sha <commit> --image <repository> --digest <digest> --previous-version <version>
 #
-# Every release states its Minimum Service Version, read from the source at the tagged commit, and
+# Every release states its Minimum Service Version, read from the source at the released commit, and
 # says what changed for compatibility since the previous release: the Minimum Service Version and
 # the Service API allowlist, which is the dashboard's declared Service API dependency. Fails when a
 # patch release raises the Minimum Service Version, which takes at least a minor release.
@@ -13,7 +13,7 @@
 
 set -euo pipefail
 
-TAG_PREFIX="@powersync-dashboard/self-hosted@"
+TAG_PREFIX="v"
 MSV_SOURCE="apps/self-hosted/src/service/service-status.ts"
 ALLOWLIST="apps/self-hosted/docker/nginx"
 # What a release ships: the app, the image, and the workspace packages it builds from.

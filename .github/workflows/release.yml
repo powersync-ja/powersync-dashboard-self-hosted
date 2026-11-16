@@ -1,0 +1,245 @@
+#  Releases the Self-hosted Dashboard: builds and tests the image of `main`, promotes that image to
+#  `X.Y.Z` and `X.Y` on Docker Hub, and creates a draft GitHub Release with its Minimum Service
+#  Version, compatibility notes and SBOMs.
+#
+#  Run by hand (workflow_dispatch) on `main`. It releases the version in
+#  apps/self-hosted/package.json, so a release starts with a version bump reaching `main`. Leave
+#  `dry_run` on to build and test the release and preview its notes without pushing or publishing
+#  anything.
+#
+#  It runs the same checks and container tests as a pull request (self-hosted-build.yml) and pushes
+#  the image untagged, by digest. Only after that digest passes validation, the compatibility check
+#  and the SBOM export does it get `X.Y.Z` and `X.Y`. `latest` is never published.
+#
+#  The GitHub Release is a draft, for tag `vX.Y.Z`. The tag does not exist until a maintainer
+#  publishes the draft; GitHub then creates it on the released commit. Publish it before the next
+#  release: the next release's notes compare against the `v` tags, and it refuses to run while
+#  another version's draft is open.
+#
+#  Re-running is safe. A version already published is never rebuilt: the build is skipped and the
+#  release validates and promotes the image `X.Y.Z` already names, at the commit that image was
+#  built from, so a re-run finishes a release that failed after publishing `X.Y.Z`. `X.Y` moves only
+#  forward, to the newest patch in its line. A GitHub Release that already exists keeps its notes,
+#  which maintainers may have edited, and gets its SBOMs re-uploaded.
+#
+#  Docker Hub is reached through its OIDC connection, from the `dockerhub` environment: there is no
+#  registry secret.
+#
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and test the release and preview its notes, publishing nothing
+        type: boolean
+        default: true
+
+# One release at a time, so two releases in one line cannot race to move `X.Y`.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+  queue: max
+
+env:
+  # Docker Hub. `DOCKERHUB_NAMESPACE` is the organization the OIDC connection belongs to.
+  IMAGE_REPOSITORY: powersync/powersync-dashboard
+  DOCKERHUB_NAMESPACE: powersync
+  DRY_RUN: ${{ inputs.dry_run == true }}
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve${{ inputs.dry_run && ' (dry run)' || '' }}
+    runs-on: ubuntu-latest
+    environment: dockerhub
+    permissions:
+      contents: read
+      id-token: write # To log in to Docker Hub, to find an already published X.Y.Z
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.commit.outputs.sha }}
+      published_digest: ${{ steps.published.outputs.digest }}
+    steps:
+      # Full history and tags: a re-run releases the commit its tag names.
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # The SPA displays the version from this package.json, and the image's version label comes
+      # from it too.
+      - name: Read the version
+        id: version
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Releases are cut from main, not $GITHUB_REF_NAME."
+            exit 1
+          fi
+
+          VERSION=$(jq -r .version apps/self-hosted/package.json)
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::apps/self-hosted/package.json says '$VERSION', which is not a plain X.Y.Z release."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # No password: the action exchanges the job's OIDC token for a short-lived Docker Hub token.
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4 # v4.5.0 or later, for OIDC
+        with:
+          username: ${{ env.DOCKERHUB_NAMESPACE }}
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTION_ID }}
+
+      # A published version is never rebuilt: a rebuild has another digest, which X.Y.Z can never
+      # be moved to.
+      - name: Find an already published release
+        id: published
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          DIGEST=$(apps/self-hosted/docker/release/published-digest.sh "$IMAGE_REPOSITORY" "$VERSION")
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          if [ -n "$DIGEST" ]; then
+            echo "$VERSION is already published as $DIGEST; re-running its release without rebuilding it."
+          fi
+
+      # A new release is of this run's commit. A re-run is of the commit already released: the one
+      # the tag names, or, while the GitHub Release is still a draft and there is no tag, the one
+      # the published image is labelled with.
+      - name: Resolve the commit
+        id: commit
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISHED_DIGEST: ${{ steps.published.outputs.digest }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+
+          if SHA=$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}"); then
+            if [ -z "$PUBLISHED_DIGEST" ]; then
+              echo "::error::Tag $TAG exists, but $IMAGE_REPOSITORY:$VERSION is not published. Bump the version to release again."
+              exit 1
+            fi
+            echo "Re-running the release of $VERSION at its tag, ${SHA:0:12}"
+          elif [ -n "$PUBLISHED_DIGEST" ]; then
+            SHA=$(docker buildx imagetools inspect "$IMAGE_REPOSITORY@$PUBLISHED_DIGEST" --format '{{json .Image}}' |
+              jq -r '[.[] | .config.Labels["org.opencontainers.image.revision"] // ""] | unique | join(",")')
+            if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::$IMAGE_REPOSITORY:$VERSION is labelled with revision '$SHA', not one commit."
+              exit 1
+            fi
+            echo "Re-running the release of $VERSION at its image's commit, ${SHA:0:12}"
+          else
+            SHA=$GITHUB_SHA
+            echo "Releasing $VERSION from ${SHA:0:12}"
+          fi
+
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "::error::$VERSION was released from ${SHA:0:12}, which is not on main."
+            exit 1
+          fi
+
+          PACKAGE_VERSION=$(git show "$SHA:apps/self-hosted/package.json" | jq -r .version)
+          if [ "$PACKAGE_VERSION" != "$VERSION" ]; then
+            echo "::error::Releasing '$VERSION' but apps/self-hosted/package.json at ${SHA:0:12} says '$PACKAGE_VERSION'."
+            exit 1
+          fi
+
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: resolve
+    if: needs.resolve.outputs.published_digest == ''
+    uses: ./.github/workflows/self-hosted-build.yml
+    permissions:
+      contents: read
+      id-token: write # To log in to Docker Hub, to push the release build
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+      mode: ${{ inputs.dry_run && 'check' || 'release' }}
+
+  release:
+    name: Release ${{ needs.resolve.outputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
+    needs: [resolve, build]
+    # The build is skipped when the version is already published.
+    if: always() && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: dockerhub
+    permissions:
+      contents: write # To create the draft GitHub Release
+      id-token: write # To log in to Docker Hub, to tag the image
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      TAG: v${{ needs.resolve.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # Full history and tags: the notes compare the released commit with the previous release.
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # A draft has no tag yet, and the notes find the previous release by its tag: releasing over
+      # another version's draft would compare against the release before it.
+      - name: Check for an unpublished draft
+        run: |
+          set -euo pipefail
+          DRAFTS=$(gh release list --limit 100 --json tagName,isDraft \
+            --jq "[.[] | select(.isDraft and .tagName != \"$TAG\") | .tagName] | join(\", \")")
+          if [ -n "$DRAFTS" ]; then
+            echo "::error::Publish or delete the draft release $DRAFTS before releasing $VERSION."
+            exit 1
+          fi
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4 # v4.5.0 or later, for OIDC
+        with:
+          username: ${{ env.DOCKERHUB_NAMESPACE }}
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTION_ID }}
+
+      # The image is the one X.Y.Z already names, or else this run's build. A dry run's build pushed
+      # nothing, so it previews the notes without an image.
+      - name: Validate and promote the image
+        env:
+          PUBLISHED_DIGEST: ${{ needs.resolve.outputs.published_digest }}
+          BUILT_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          DIGEST=$PUBLISHED_DIGEST
+          if [ -z "$DIGEST" ] && [ "$DRY_RUN" != true ]; then
+            DIGEST=$BUILT_DIGEST
+            if [ -z "$DIGEST" ]; then
+              echo "::error::The build job reported no digest for $VERSION."
+              exit 1
+            fi
+          fi
+          args=(--image "$IMAGE_REPOSITORY" --sha "$SHA" --version "$VERSION"
+            --output-dir "$RUNNER_TEMP/self-hosted-release")
+          [ -z "$DIGEST" ] || args+=(--digest "$DIGEST")
+          [ "$DRY_RUN" != true ] || args+=(--dry-run)
+          apps/self-hosted/docker/release/release.sh "${args[@]}"
+          cat "$RUNNER_TEMP/self-hosted-release/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # A draft: a maintainer reviews the notes and publishes it, which creates the tag on the
+      # released commit.
+      - name: Create the draft GitHub Release
+        if: env.DRY_RUN != 'true'
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP"/self-hosted-release/sbom/*.spdx.json --clobber
+            echo "Re-uploaded the SBOMs to the existing release $TAG; its notes are unchanged."
+          else
+            gh release create "$TAG" --draft --target "$SHA" --title "$VERSION" \
+              --notes-file "$RUNNER_TEMP/self-hosted-release/notes.md" "$RUNNER_TEMP"/self-hosted-release/sbom/*.spdx.json
+            echo "Created draft release $TAG. Publish it to create the tag."
+          fi

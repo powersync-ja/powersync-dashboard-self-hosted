@@ -67,11 +67,11 @@ The original host is preserved for the `Host` header and TLS certificate verific
 
 ## Image tags
 
-Images are published to `ghcr.io/powersync-ja/powersync-dashboard` for `linux/amd64` and
-`linux/arm64`. The package is private for now.
+Images are published to Docker Hub as `powersync/powersync-dashboard` for `linux/amd64` and
+`linux/arm64`.
 
 - `X.Y.Z` pins a fixed release; `X.Y` tracks the newest patch in that minor version.
-- `dev-<YYYYMMDDHHMMSS>` identifies a dev build, which is never released.
+- `dev-<YYYYMMDDHHMMSS>` identifies a dev build of `main`, which is never released.
 - There is no `latest` tag.
 
 # License

@@ -20,8 +20,6 @@ packages/
 ├── instance/                 # The instance pages: health, sync config, client SDK setup
 ├── eslint-config/            # Shared ESLint configuration
 └── typescript-config/        # Shared TypeScript configuration
-docs/
-└── adr/                      # Architecture decisions
 ```
 
 ## Getting Started
@@ -49,3 +47,9 @@ docker build -f apps/self-hosted/docker/Dockerfile -t powersync-self-hosted-dash
 ```
 
 See [apps/self-hosted/docker/README.md](apps/self-hosted/docker/README.md) for configuration.
+
+# License
+
+This repository is published under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+View [license information](https://github.com/powersync-ja/powersync-dashboard-self-hosted/blob/main/LICENSE)

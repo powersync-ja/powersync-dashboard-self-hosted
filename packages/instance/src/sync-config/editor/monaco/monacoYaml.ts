@@ -4,7 +4,7 @@
  */
 
 import { registerMonacoWorker, type Monaco } from '@powersync-dashboard/ui/monaco';
-import { syncRulesSchema } from '@powersync/service-sync-rules';
+import { syncConfigSchema } from '@powersync/service-sync-rules';
 import type * as MONACO from 'monaco-editor';
 import { configureMonacoYaml, type MonacoYaml, type MonacoYamlOptions } from 'monaco-yaml';
 import { SYNC_CONFIG_MODEL_PATHS } from './sync-config-model';
@@ -21,7 +21,7 @@ export const MONACO_YAML_CONFIG = {
     {
       uri: 'powersync://schemas/sync-config.json',
       fileMatch: Object.values(SYNC_CONFIG_MODEL_PATHS).map((path) => `**/${path}`),
-      schema: syncRulesSchema
+      schema: syncConfigSchema
     }
   ]
 } satisfies MonacoYamlOptions;

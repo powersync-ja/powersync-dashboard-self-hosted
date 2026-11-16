@@ -73,3 +73,16 @@ Images are published to `ghcr.io/powersync-ja/powersync-dashboard` for `linux/am
 - `X.Y.Z` pins a fixed release; `X.Y` tracks the newest patch in that minor version.
 - `dev-<YYYYMMDDHHMMSS>` identifies a dev build, which is never released.
 - There is no `latest` tag.
+
+# License
+
+This image is published under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+View [license information](https://github.com/powersync-ja/powersync-dashboard-self-hosted/blob/main/LICENSE) for the software contained in this image.
+
+The dashboard license text is included at `/usr/share/licenses/powersync-dashboard/LICENSE`.
+The image declares `Apache-2.0` in its `org.opencontainers.image.licenses` label.
+
+As with all Docker images, these likely also contain other software which may be under other licenses (such as Bash, etc from the base distribution, along with any direct or indirect dependencies of the primary software being contained).
+
+As for any pre-built image usage, it is the image user's responsibility to ensure that any use of this image complies with any relevant licenses for all software contained within.

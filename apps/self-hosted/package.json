@@ -1,7 +1,8 @@
 {
   "name": "@powersync-dashboard/self-hosted",
   "version": "0.1.0",
-  "description": "The Self-hosted Dashboard for one customer-operated PowerSync Service instance",
+  "description": "The Self-hosted Dashboard for a PowerSync Service instance",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,7 +22,7 @@
   "dependencies": {
     "@powersync-dashboard/instance": "workspace:*",
     "@powersync-dashboard/ui": "workspace:*",
-    "@powersync/sync-config-tools": "^0.1.3",
+    "@powersync/sync-config-tools": "^0.1.4",
     "@tanstack/react-query": "^5.99.0",
     "@tanstack/react-router": "^1.170.32",
     "lucide-react": "^0.577.0",

@@ -293,6 +293,21 @@ expect_header "the runtime config is not cached" '^cache-control: no-store'
 
 echo "Container"
 
+license=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' "$IMAGE")
+if [ "$license" = Apache-2.0 ]; then
+  pass "the image declares its Apache-2.0 license"
+else
+  fail "the image declares its Apache-2.0 license" "got '$license'"
+fi
+license_file="$REPO_ROOT/LICENSE.public"
+[ -f "$license_file" ] || license_file="$REPO_ROOT/LICENSE"
+if docker exec "$PREFIX-main" cat /usr/share/licenses/powersync-dashboard/LICENSE >"$WORK/LICENSE" &&
+  cmp -s "$license_file" "$WORK/LICENSE"; then
+  pass "the image includes the complete dashboard license"
+else
+  fail "the image includes the complete dashboard license" "missing or different from $license_file"
+fi
+
 uid=$(docker exec "$PREFIX-main" id -u)
 if [ "$uid" != 0 ]; then pass "nginx runs as non-root (uid $uid)"; else fail "nginx runs as non-root"; fi
 if [ "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$PREFIX-main")" = true ]; then

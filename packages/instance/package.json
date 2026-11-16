@@ -1,7 +1,8 @@
 {
   "name": "@powersync-dashboard/instance",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "type": "module",
+  "license": "Apache-2.0",
   "private": true,
   "sideEffects": [
     "**/*.worker.ts"
@@ -26,8 +27,8 @@
   },
   "dependencies": {
     "@powersync-dashboard/ui": "workspace:*",
-    "@powersync/service-types": "^0.20.0",
-    "@powersync/service-sync-rules": "0.44.0",
+    "@powersync/service-types": "^0.21.0",
+    "@powersync/service-sync-rules": "0.45.0",
     "lucide-react": "^0.577.0",
     "monaco-editor": "^0.55.1",
     "monaco-yaml": "^5.4.1",

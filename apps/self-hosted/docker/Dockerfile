@@ -17,6 +17,8 @@ WORKDIR /app
 # The app and the workspace packages it depends on, with a lockfile pruned to match.
 FROM base AS prune
 COPY . .
+# Copybara publishes LICENSE.public as LICENSE; retain the text outside the pruned workspace.
+RUN if [ -f LICENSE.public ]; then cp LICENSE.public /dashboard-LICENSE; else cp LICENSE /dashboard-LICENSE; fi
 RUN TURBO_VERSION=$(node -p "require('./package.json').devDependencies.turbo") && \
     pnpm dlx turbo@${TURBO_VERSION} prune @powersync-dashboard/self-hosted --docker
 
@@ -36,6 +38,7 @@ RUN DASHBOARD_VERSION="$VERSION" pnpm --filter @powersync-dashboard/self-hosted 
 
 # Pinned like apps/web's image, so rebuilding a commit does not silently pick up a new nginx.
 FROM nginx:1.31.3-alpine AS production
+LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 # The base image's entrypoint renders templates into /etc/nginx/conf.d as root; this image renders
 # its own config into /tmp/nginx instead, so start from an empty conf.d.
@@ -46,6 +49,7 @@ COPY apps/self-hosted/docker/nginx/dashboard.conf.template /etc/nginx/dashboard/
 COPY apps/self-hosted/docker/nginx/snippets/ /etc/nginx/dashboard/snippets/
 COPY apps/self-hosted/docker/docker-start.sh /usr/local/bin/docker-start.sh
 COPY --from=builder /app/apps/self-hosted/dist/ /usr/share/nginx/html/
+COPY --from=prune /dashboard-LICENSE /usr/share/licenses/powersync-dashboard/LICENSE
 
 # The official image's unprivileged `nginx` user. Nothing it owns is written at runtime: generated
 # files go to /tmp, which may be the only writable path (`--read-only --tmpfs /tmp`).

@@ -17,8 +17,8 @@
 #    validates that digest and promotes it to `X.Y.Z` and `X.Y` without rebuilding it.
 #
 #  Nothing here reads a secret: the image and the app must build from public sources only
-#  (ADR-0013), and the push logs in to Docker Hub through its OIDC connection, in the `dockerhub`
-#  environment. A `check` takes no environment and never logs in.
+#  (ADR-0013), and the push logs in to Docker Hub through its OIDC connection, in the environment
+#  the caller names. A `check` never logs in.
 #
 #  No workflow-level concurrency: in a called workflow `github.workflow` is the caller's name, so a
 #  group here would wait on the caller's own run. Callers set their own.
@@ -35,6 +35,10 @@ on:
         description: check, dev or release
         required: true
         type: string
+      environment:
+        description: The environment the image job runs in. The mirror's callers always pass one.
+        type: string
+        default: ''
     outputs:
       digest:
         description: The pushed image's digest, in release and dev mode
@@ -91,9 +95,7 @@ jobs:
     # The image is pushed only once the app has built, been tested, and passed its container tests.
     needs: build
     runs-on: ubuntu-latest
-    # The Docker Hub OIDC connection trusts this environment's jobs only. A check pushes nothing
-    # and takes no environment.
-    environment: ${{ inputs.mode != 'check' && 'dockerhub' || '' }}
+    environment: ${{ inputs.environment }}
     permissions:
       contents: read
       id-token: write # To log in to Docker Hub through its OIDC connection, for a dev or release build

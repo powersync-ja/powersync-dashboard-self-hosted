@@ -164,6 +164,7 @@ jobs:
     with:
       ref: ${{ needs.resolve.outputs.sha }}
       mode: ${{ inputs.dry_run && 'check' || 'release' }}
+      environment: dockerhub
 
   release:
     name: Release ${{ needs.resolve.outputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}

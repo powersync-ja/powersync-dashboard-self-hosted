@@ -25,3 +25,4 @@ jobs:
     with:
       ref: ${{ github.sha }}
       mode: dev
+      environment: dockerhub

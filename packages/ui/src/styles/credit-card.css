@@ -1,0 +1,20 @@
+/**
+ * Credit card component styles
+ * Includes react-credit-cards library styles and custom overrides
+ */
+
+/* Import react-credit-cards compiled styles */
+@import 'react-credit-cards/lib/styles-compiled.css';
+
+/* Custom overrides for credit card display */
+.credit-card-wrapper .rccs__card--front {
+  color: white !important;
+}
+
+.credit-card-wrapper.selected .rccs__card__background {
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.8) 100%);
+}
+
+.credit-card-wrapper:not(.selected) .rccs__card__background {
+  background: transparent;
+}

@@ -1,0 +1,40 @@
+.shimmering-loader {
+  animation: shimmer 2s infinite linear;
+  background-image: linear-gradient(to right, var(--border), var(--surface), var(--border));
+  background-size: 1000px 100%;
+}
+
+.dark .shimmering-loader {
+  animation: shimmer 2s infinite linear;
+  background-image: linear-gradient(to right, var(--border), var(--surface), var(--border));
+  background-size: 1000px 100%;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.animate-loader-animation {
+  animation: loader 1.5s ease-in-out infinite;
+  background: var(--loader-gradient);
+}
+
+@keyframes loader {
+  0% {
+    left: -40%;
+    width: 40%;
+  }
+  50% {
+    left: 30%;
+    width: 70%;
+  }
+  100% {
+    left: 100%;
+    width: 40%;
+  }
+}

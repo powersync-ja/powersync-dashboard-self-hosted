@@ -1,0 +1,66 @@
+{
+  "name": "@powersync-dashboard/instance",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "sideEffects": [
+    "**/*.worker.ts"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./sync-config-editor": "./src/sync-config-editor.ts",
+    "./client-sdk-setup": "./src/client-sdk-setup.ts",
+    "./testing": "./src/testing/index.ts",
+    "./testing/contract": "./src/testing/contract.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest --watch",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write . --ignore-path .prettierignore",
+    "format:check": "prettier --check . --ignore-path .prettierignore",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf node_modules",
+    "clean:turbo": "rm -rf .turbo node_modules"
+  },
+  "dependencies": {
+    "@powersync-dashboard/ui": "workspace:*",
+    "@powersync/service-types": "^0.20.0",
+    "@powersync/service-sync-rules": "0.44.0",
+    "lucide-react": "^0.577.0",
+    "monaco-editor": "^0.55.1",
+    "monaco-yaml": "^5.4.1",
+    "sonner": "^1.7.4",
+    "yaml": "^2.8.3"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.99.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "vitest": "^3.2.4"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@powersync-dashboard/eslint-config": "workspace:*",
+    "@powersync-dashboard/typescript-config": "workspace:*",
+    "@tanstack/react-query": "^5.99.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.2.0",
+    "jsdom": "^26.1.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.2",
+    "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "^3.2.4"
+  }
+}

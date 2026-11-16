@@ -1,0 +1,288 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import javascriptIcon from '../../src/client-sdk-setup/brands/javascript.svg';
+import typescriptIcon from '../../src/client-sdk-setup/brands/typescript.svg';
+import { ClientSdkSetup } from '../../src/client-sdk-setup/ClientSdkSetup';
+import type { InstanceSchema } from '../../src/instance-data/InstanceData';
+import { createInMemoryInstanceData } from '../../src/testing';
+import { renderWithInstanceData } from '../lib/render';
+
+vi.mock('@powersync-dashboard/ui/monaco', () => ({
+  // Monaco doesn't run under jsdom; the file's name and text are what the person copies.
+  MonacoCodeViewer: ({ code, filename }: { code: string; filename: string }) => (
+    <pre data-testid={`file-${filename}`}>{code}</pre>
+  )
+}));
+
+const SYNC_CONFIG = `bucket_definitions:
+  global:
+    data:
+      - SELECT * FROM todos
+`;
+
+const SOURCE_SCHEMA: InstanceSchema = {
+  connections: [
+    {
+      tag: 'default',
+      schemas: [
+        {
+          name: 'public',
+          tables: [
+            {
+              name: 'todos',
+              columns: [
+                { name: 'id', type: 'uuid', pg_type: 'uuid' },
+                { name: 'description', type: 'text', pg_type: 'text' }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  defaultSchema: 'public'
+};
+
+const deployedInstance = (overrides: Parameters<typeof createInMemoryInstanceData>[0] = {}) =>
+  createInMemoryInstanceData({ syncConfig: { active: { content: SYNC_CONFIG } }, schema: SOURCE_SCHEMA, ...overrides });
+
+const languageSelect = () => screen.getByRole('combobox', { name: /select your app language/i });
+
+const chooseLanguage = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+  await user.click(languageSelect());
+  await user.click(screen.getByRole('option', { name: label }));
+};
+
+/** Only the Supabase connectors use the Supabase client; the generic ones merely mention Supabase. */
+const SUPABASE_CLIENT = /supabase-js/;
+
+const schemaStep = () => screen.getByText(/Generated schema for the client-side SQLite database/).closest('li')!;
+
+describe('ClientSdkSetup', () => {
+  beforeEach(() => {
+    // Radix Select scrolls to and captures the pointer on its items, which jsdom doesn't implement.
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.HTMLElement.prototype.hasPointerCapture = vi.fn();
+    window.HTMLElement.prototype.releasePointerCapture = vi.fn();
+  });
+
+  it('generates the TypeScript schema and a connector that points at the adapter’s client URL', async () => {
+    const instanceData = deployedInstance({ connectionUrls: { client: 'https://client.example.com' } });
+    renderWithInstanceData(<ClientSdkSetup />, { instanceData });
+
+    const schema = await screen.findByTestId('file-schema.ts');
+    expect(schema).toHaveTextContent('todos');
+    expect(schema).toHaveTextContent('description');
+    expect(screen.getByRole('tab', { name: 'schema.ts' })).toHaveAttribute('data-state', 'active');
+
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncConnector.ts' }));
+    const connector = await screen.findByTestId('file-PowerSyncConnector.ts');
+    expect(connector).toHaveTextContent('https://client.example.com');
+    expect(connector).not.toHaveTextContent('[Your PowerSync instance URL or self-hosted endpoint]');
+    expect(instanceData.trackedEvents).toEqual([{ name: 'client-schema-generate' }]);
+  });
+
+  it('generates the schema and connector for the SDK a person picks, and reports the choice', async () => {
+    const user = userEvent.setup();
+    const onLanguageChange = vi.fn();
+    renderWithInstanceData(<ClientSdkSetup onLanguageChange={onLanguageChange} />, {
+      instanceData: deployedInstance()
+    });
+    await screen.findByTestId('file-schema.ts');
+
+    await chooseLanguage(user, 'Dart');
+
+    expect(onLanguageChange).toHaveBeenCalledWith('dart');
+    expect(await screen.findByRole('tab', { name: 'schema.dart' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'lib/powersync.dart' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'schema.ts' })).not.toBeInTheDocument();
+  });
+
+  it('opens on the SDK the app asks for', async () => {
+    renderWithInstanceData(<ClientSdkSetup initialLanguage="kotlin" />, { instanceData: deployedInstance() });
+
+    expect(await screen.findByRole('tab', { name: 'schema.kt' })).toBeInTheDocument();
+    expect(languageSelect()).toHaveTextContent('Kotlin');
+  });
+
+  it('gives TypeScript its own logo instead of the JavaScript one', async () => {
+    const user = userEvent.setup();
+    renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance() });
+
+    await user.click(languageSelect());
+
+    // Vite inlines small SVGs as data URLs, so compare against the imported assets rather than file names.
+    const iconFor = (label: string) =>
+      screen.getByRole('option', { name: label }).querySelector('img')?.getAttribute('src');
+    expect(iconFor('TypeScript')).toBe(typescriptIcon);
+    expect(iconFor('JavaScript')).toBe(javascriptIcon);
+    expect(typescriptIcon).not.toBe(javascriptIcon);
+  });
+
+  it('passes the selected SDK and the files ready to copy to the app’s own controls', async () => {
+    renderWithInstanceData(
+      <ClientSdkSetup
+        renderLanguageAction={(language) => <a href={language.docsUrl}>SDK Docs</a>}
+        renderFilesFooter={({ files, language }) => (
+          <p>
+            {language.label}: {files.map((file) => file.filename).join(', ')}
+          </p>
+        )}
+      />,
+      { instanceData: deployedInstance() }
+    );
+
+    expect(screen.getByRole('link', { name: 'SDK Docs' })).toHaveAttribute(
+      'href',
+      'https://docs.powersync.com/client-sdks/reference/javascript-web'
+    );
+    expect(await screen.findByText('TypeScript: schema.ts, PowerSyncConnector.ts')).toBeInTheDocument();
+  });
+
+  describe('Supabase connector', () => {
+    it('starts on the Supabase connector for an instance that uses Supabase auth', async () => {
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance({ supabaseAuth: true }) });
+
+      expect(screen.getByLabelText(/Use Supabase Connector/i)).toBeChecked();
+      await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncConnector.ts' }));
+      expect(await screen.findByTestId('file-PowerSyncConnector.ts')).toHaveTextContent(SUPABASE_CLIENT);
+    });
+
+    it('hides the Supabase connector for an instance that doesn’t use Supabase auth', () => {
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance({ supabaseAuth: false }) });
+
+      expect(screen.queryByLabelText(/Use Supabase Connector/i)).not.toBeInTheDocument();
+    });
+
+    it('offers the Supabase connector switched off when the app doesn’t know the instance’s auth', async () => {
+      const user = userEvent.setup();
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: createInMemoryInstanceData() });
+
+      const toggle = screen.getByLabelText(/Use Supabase Connector/i);
+      expect(toggle).not.toBeChecked();
+      expect(await screen.findByTestId('file-PowerSyncConnector.ts')).not.toHaveTextContent(SUPABASE_CLIENT);
+
+      await user.click(toggle);
+
+      await waitFor(() => expect(screen.getByTestId('file-PowerSyncConnector.ts')).toHaveTextContent(SUPABASE_CLIENT));
+    });
+
+    it('disables the toggle and serves the generic connector for an SDK without a Supabase connector', async () => {
+      const user = userEvent.setup();
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: createInMemoryInstanceData({ supabaseAuth: true }) });
+
+      await chooseLanguage(user, 'Rust');
+
+      const toggle = screen.getByLabelText(/Use Supabase Connector/i);
+      expect(toggle).toBeDisabled();
+      expect(toggle).not.toBeChecked();
+      expect(await screen.findByRole('tab', { name: 'src/connector.rs' })).toBeInTheDocument();
+
+      await user.hover(screen.getByText('Use Supabase Connector'));
+      expect(await screen.findAllByText('No Supabase connector is available for Rust yet.')).not.toHaveLength(0);
+    });
+  });
+
+  describe('schema states', () => {
+    it('explains that nothing is deployed yet and still offers the connector', async () => {
+      const user = userEvent.setup();
+      const instanceData = createInMemoryInstanceData({ schema: SOURCE_SCHEMA });
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData });
+
+      expect(await within(schemaStep()).findByText('Unavailable')).toBeInTheDocument();
+      expect(await screen.findByTestId('file-PowerSyncConnector.ts')).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'schema.ts' })).not.toBeInTheDocument();
+
+      await user.hover(within(schemaStep()).getByText('Unavailable'));
+      expect(await screen.findAllByText('Deploy Sync Streams to generate a client-side schema.')).not.toHaveLength(0);
+    });
+
+    it('says why when the instance can’t report its schema, without asking for it', async () => {
+      const user = userEvent.setup();
+      const instanceData = deployedInstance({
+        capabilities: { schema: { status: 'unavailable', reason: 'No Database Connection configured' } }
+      });
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData });
+
+      await user.hover(within(schemaStep()).getByText('Unavailable'));
+
+      expect(await screen.findAllByText('No Database Connection configured')).not.toHaveLength(0);
+      expect(instanceData.schemaRequestCount).toBe(0);
+    });
+
+    it('shows the schema as loading while capabilities are still unknown', () => {
+      renderWithInstanceData(<ClientSdkSetup />, {
+        instanceData: deployedInstance({ capabilities: { schema: { status: 'unknown' } } })
+      });
+
+      expect(within(schemaStep()).getByRole('status')).toHaveTextContent('Generating');
+    });
+
+    it('reports a schema that couldn’t be read', async () => {
+      const user = userEvent.setup();
+      const instanceData = deployedInstance();
+      instanceData.failNextSchema(new Error('The source database is unreachable'));
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData });
+
+      const status = await within(schemaStep()).findByText('Unable to Generate');
+      await user.hover(status);
+
+      expect(await screen.findAllByText('The source database is unreachable')).not.toHaveLength(0);
+      expect(screen.getByTestId('file-PowerSyncConnector.ts')).toBeInTheDocument();
+    });
+
+    it('reports deployed sync config that can’t be generated from', async () => {
+      renderWithInstanceData(<ClientSdkSetup />, {
+        instanceData: deployedInstance({ syncConfig: { active: { content: 'bucket_definitions: [' } } })
+      });
+
+      expect(await within(schemaStep()).findByText('Unable to Generate')).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'schema.ts' })).not.toBeInTheDocument();
+    });
+
+    it('generates from the sync config still deploying, the one clients get next', async () => {
+      renderWithInstanceData(<ClientSdkSetup />, {
+        instanceData: deployedInstance({
+          syncConfig: {
+            active: { content: SYNC_CONFIG },
+            deploying: { content: SYNC_CONFIG.replace('todos', 'todos AS tasks') }
+          }
+        })
+      });
+
+      expect(await screen.findByTestId('file-schema.ts')).toHaveTextContent('tasks');
+    });
+  });
+
+  it('never shows the previous instance’s schema or client URL after switching instance', async () => {
+    const first = deployedInstance({
+      instanceId: 'instance_1',
+      connectionUrls: { client: 'https://first.example.com' },
+      supabaseAuth: true
+    });
+    const second = createInMemoryInstanceData({
+      instanceId: 'instance_2',
+      connectionUrls: { client: 'https://second.example.com' },
+      syncConfig: { active: { content: SYNC_CONFIG.replace('todos', 'todos AS second_tasks') } },
+      schema: SOURCE_SCHEMA,
+      supabaseAuth: undefined
+    });
+    const rendered = renderWithInstanceData(<ClientSdkSetup />, { instanceData: first });
+    expect(await screen.findByTestId('file-schema.ts')).toHaveTextContent('todos');
+
+    rendered.setInstanceData(second);
+
+    expect(screen.queryByTestId('file-schema.ts'), 'the first instance’s schema is gone at once').toBeNull();
+    expect(
+      screen.getByLabelText(/Use Supabase Connector/i),
+      'the Supabase choice belongs to its instance'
+    ).not.toBeChecked();
+    expect(await screen.findByTestId('file-schema.ts')).toHaveTextContent('second_tasks');
+
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncConnector.ts' }));
+    const connector = await screen.findByTestId('file-PowerSyncConnector.ts');
+    expect(connector).toHaveTextContent('https://second.example.com');
+    expect(connector).not.toHaveTextContent('https://first.example.com');
+  });
+});

@@ -1,0 +1,18 @@
+# Build context for docker/Dockerfile, which is the repository root. Keep it small, and keep local
+# env files (which may hold a Service token) out of every layer.
+.git
+**/node_modules
+**/dist
+**/.turbo
+**/.tanstack
+**/.env
+**/.env.*
+!**/.env.example
+.claude
+.codex
+.cursor
+.idea
+.pi
+tmp
+coverage
+apps/self-hosted/docker/test

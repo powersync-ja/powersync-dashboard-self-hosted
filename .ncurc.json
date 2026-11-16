@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/raineorshine/npm-check-updates/main/src/types/RunOptions.json",
+  "upgrade": true,
+  "interactive": true,
+  "format": ["group", "repo"],
+  "peer": true,
+  "dep": ["prod", "dev", "peer", "optional"],
+  "workspaces": true,
+  "root": true,
+  "reject": [
+    "/^@types\\/node$/",
+    "/^typescript$/",
+    "/^@typescript-eslint\\//"
+  ],
+  "target": "minor"
+}

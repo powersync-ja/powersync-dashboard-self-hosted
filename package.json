@@ -1,0 +1,39 @@
+{
+  "name": "@powersync/dashboard-self-hosted",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:watch": "turbo run test:watch",
+    "test:coverage": "turbo run test:coverage",
+    "test:ui": "turbo run test:ui",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "format": "turbo run format",
+    "format:check": "turbo run format:check",
+    "clean": "turbo run clean",
+    "clean:turbo": "turbo run clean:turbo && rm -rf .turbo",
+    "reset": "pnpm run clean:turbo && pnpm install",
+    "ui": "pnpm --filter=@powersync-dashboard/ui shadcn",
+    "deps:check": "ncu --color",
+    "deps:update": "ncu --color -u"
+  },
+  "devDependencies": {
+    "@powersync-dashboard/eslint-config": "workspace:*",
+    "@powersync-dashboard/typescript-config": "workspace:*",
+    "@typescript-eslint/parser": "^8.58.2",
+    "eslint": "^9.39.4",
+    "npm-check-updates": "^18.3.1",
+    "prettier": "^3.8.4",
+    "turbo": "2.11.9",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.14.0"
+}

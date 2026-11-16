@@ -1,0 +1,4 @@
+{
+  "extends": "@powersync-dashboard/typescript-config/tsconfig.base.json"
+}
+

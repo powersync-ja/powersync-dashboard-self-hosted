@@ -1,0 +1,187 @@
+# Self-hosted Dashboard server: serves the SPA and proxies a closed allowlist of PowerSync Service
+# routes. Rendered by docker-start.sh, which substitutes only the ${SERVICE_*} values it derives from
+# POWERSYNC_ADMIN_URL and ${POWERSYNC_ADMIN_CA_FILE}; every other $ is an nginx variable.
+#
+# The allowlist below is the dashboard's declared dependency on the Service API. Each route is an
+# exact path and a single method; any other method on it, and any other path under /api, is a 404.
+# Never add /api/admin/v1/execute-sql, token minting, or routes no v1 page uses.
+
+server {
+  listen 8080 default_server;
+  server_name _;
+  root /usr/share/nginx/html;
+
+  client_max_body_size 5m;
+  proxy_ssl_trusted_certificate ${POWERSYNC_ADMIN_CA_FILE};
+
+  # The Service, from POWERSYNC_ADMIN_URL. `proxy_pass` names it through $service_url, so nginx
+  # resolves its host per request, with this resolver, instead of failing to start while the host
+  # does not resolve. A host that does not resolve is a 502, like a Service that refuses the
+  # connection. With a variable, `proxy_pass` sends its path as the whole request URI.
+  ${SERVICE_RESOLVER}
+  resolver_timeout 5s;
+  set $service_url "${SERVICE_URL}";
+  # What the Service is sent as Host and TLS server name: the host as written in
+  # POWERSYNC_ADMIN_URL, even when docker-start.sh connects to it by another name or address.
+  set $service_host_header "${SERVICE_HOST_HEADER}";
+  set $service_ssl_name "${SERVICE_SSL_NAME}";
+
+  include /etc/nginx/dashboard/snippets/security-headers.conf;
+
+  # --- Service API allowlist -------------------------------------------------------------------
+
+  # Health: diagnostics, also the source of the Service version and Sync Config management mode.
+  location = /api/admin/v1/diagnostics {
+    if ($request_method != POST) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/service-authenticated.conf;
+    proxy_pass $service_url/api/admin/v1/diagnostics;
+  }
+
+  # Sync Config editor autocomplete and Client SDK schema generation.
+  location = /api/admin/v1/schema {
+    if ($request_method != POST) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/service-authenticated.conf;
+    proxy_pass $service_url/api/admin/v1/schema;
+  }
+
+  # Sync Config validation. Validates the posted config without deploying it.
+  location = /api/admin/v1/validate {
+    if ($request_method != POST) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/service-authenticated.conf;
+    proxy_pass $service_url/api/admin/v1/validate;
+  }
+
+  # The active and deploying Sync Config.
+  location = /api/sync-rules/v1/current {
+    if ($request_method != GET) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/service-authenticated.conf;
+    proxy_pass $service_url/api/sync-rules/v1/current;
+  }
+
+  # Mutating: deploy a Sync Config.
+  location = /api/sync-rules/v1/deploy {
+    if ($request_method != POST) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/same-origin.conf;
+    include /etc/nginx/dashboard/snippets/service-authenticated.conf;
+    proxy_pass $service_url/api/sync-rules/v1/deploy;
+  }
+
+  # Mutating: Reprocess.
+  location = /api/admin/v1/reprocess {
+    if ($request_method != POST) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/same-origin.conf;
+    include /etc/nginx/dashboard/snippets/service-authenticated.conf;
+    proxy_pass $service_url/api/admin/v1/reprocess;
+  }
+
+  # Probes, forwarded without the token. The Service serves them at /probes/*.
+  location = /api/probes/startup {
+    if ($request_method != GET) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/service-probe.conf;
+    proxy_pass $service_url/probes/startup;
+  }
+
+  location = /api/probes/liveness {
+    if ($request_method != GET) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/service-probe.conf;
+    proxy_pass $service_url/probes/liveness;
+  }
+
+  location = /api/probes/readiness {
+    if ($request_method != GET) {
+      return 404;
+    }
+    include /etc/nginx/dashboard/snippets/service-probe.conf;
+    proxy_pass $service_url/probes/readiness;
+  }
+
+  # Everything else under /api, in any letter case, is a 404 and never the SPA. Exact-match
+  # locations above take precedence over this regex.
+  location ~* ^/api(/|$) {
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    error_page 404 @route_not_allowed;
+    return 404;
+  }
+
+  # --- Proxy error bodies ----------------------------------------------------------------------
+  # Shaped like the Service's own errors. They name no URL, host or credential.
+
+  location @route_not_allowed {
+    default_type application/json;
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    return 404 '{"error":{"status":404,"code":"DASHBOARD_PROXY_ROUTE_NOT_ALLOWED","description":"This request is not available through the dashboard."}}\n';
+  }
+
+  location @cross_origin_rejected {
+    default_type application/json;
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    return 403 '{"error":{"status":403,"code":"DASHBOARD_PROXY_CROSS_ORIGIN_REJECTED","description":"This action must be sent from the dashboard itself."}}\n';
+  }
+
+  location @request_too_large {
+    default_type application/json;
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    return 413 '{"error":{"status":413,"code":"DASHBOARD_PROXY_REQUEST_TOO_LARGE","description":"The request is too large."}}\n';
+  }
+
+  location @service_unreachable {
+    default_type application/json;
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    return 502 '{"error":{"status":502,"code":"DASHBOARD_PROXY_SERVICE_UNREACHABLE","description":"The dashboard could not reach the PowerSync Service."}}\n';
+  }
+
+  location @service_timeout {
+    default_type application/json;
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    return 504 '{"error":{"status":504,"code":"DASHBOARD_PROXY_SERVICE_TIMEOUT","description":"The PowerSync Service did not respond in time."}}\n';
+  }
+
+  # --- SPA ---------------------------------------------------------------------------------------
+
+  # Public runtime configuration, written at start into the writable /tmp/nginx/www.
+  location = /runtime-config.js {
+    root /tmp/nginx/www;
+    default_type application/javascript;
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+  }
+
+  location = /index.html {
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "no-cache" always;
+  }
+
+  # Hashed build output: cache forever, and a missing chunk is a 404, not the SPA.
+  location /assets/ {
+    try_files $uri =404;
+    include /etc/nginx/dashboard/snippets/security-headers.conf;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+  }
+
+  # Client-side routes such as /instance/health load the SPA, including on refresh.
+  location / {
+    try_files $uri /index.html;
+  }
+}

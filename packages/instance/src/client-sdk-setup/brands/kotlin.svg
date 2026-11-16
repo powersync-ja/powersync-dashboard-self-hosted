@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 27.3.1, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 21 21" style="enable-background:new 0 0 21 21;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:url(#SVGID_1_);}
+</style>
+<radialGradient id="SVGID_1_" cx="-26.9201" cy="59.8045" r="21.679" gradientTransform="matrix(1.0856 0 0 -1.0856 49.3154 65.9933)" gradientUnits="userSpaceOnUse">
+	<stop  offset="3.000000e-03" style="stop-color:#E44857"/>
+	<stop  offset="0.469" style="stop-color:#C711E1"/>
+	<stop  offset="1" style="stop-color:#7F52FF"/>
+</radialGradient>
+<path class="st0" d="M20.8,20.8H0.2V0.2h20.6L10.3,10.3L20.8,20.8z"/>
+</svg>

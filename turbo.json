@@ -1,0 +1,68 @@
+{
+  "$schema": "https://v2-11-9.turborepo.dev/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "env": [
+        "DEV",
+        "PROD",
+        "POWERSYNC_ADMIN_URL",
+        "POWERSYNC_ADMIN_TOKEN",
+        "POWERSYNC_CLIENT_URL",
+        "POWERSYNC_SKIP_SERVICE_VERSION_CHECK"
+      ]
+    },
+    "build": {
+      "dependsOn": ["^build", "^lint"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**", "build/**"],
+      "env": ["SHA", "DASHBOARD_VERSION"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "cache": true
+    },
+    "lint": {
+      "dependsOn": ["^lint"],
+      "cache": true
+    },
+    "lint:fix": {
+      "dependsOn": ["^lint:fix"],
+      "cache": true
+    },
+    "format": {
+      "dependsOn": ["^format"],
+      "cache": true
+    },
+    "format:check": {
+      "dependsOn": ["^format:check"],
+      "cache": true
+    },
+    "clean": {
+      "dependsOn": ["^clean"]
+    },
+    "clean:turbo": {
+      "dependsOn": ["^clean:turbo"]
+    },
+    "test": {
+      "dependsOn": ["^test"],
+      "cache": false,
+      "inputs": ["$TURBO_DEFAULT$", "tests/**", "src/**/*.{test,spec}.{ts,tsx}"]
+    },
+    "test:ui": {
+      "cache": false,
+      "persistent": true
+    },
+    "test:watch": {
+      "cache": false,
+      "persistent": true
+    },
+    "test:coverage": {
+      "dependsOn": ["^test:coverage"],
+      "cache": true,
+      "outputs": ["coverage/**"]
+    }
+  }
+}

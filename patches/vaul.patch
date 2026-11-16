@@ -1,0 +1,62 @@
+diff --git a/dist/index.js b/dist/index.js
+index 7f343be1fafe1cf302ee6afc7268c29490895e34..694250b7ee689806a954898fb2282f22aa5f6388 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1351,14 +1351,14 @@ function Root({ open: openProp, onOpenChange, children, onDrag: onDragProp, onRe
+         }
+     }
+     React__namespace.default.useEffect(()=>{
+-        if (!modal) {
++        if (!modal && isOpen) {
+             // Need to do this manually unfortunately
+             window.requestAnimationFrame(()=>{
+                 document.body.style.pointerEvents = 'auto';
+             });
+         }
+     }, [
+-        modal
++        modal, isOpen
+     ]);
+     return /*#__PURE__*/ React__namespace.default.createElement(DialogPrimitive__namespace.Root, {
+         defaultOpen: defaultOpen,
+@@ -1371,7 +1371,8 @@ function Root({ open: openProp, onOpenChange, children, onDrag: onDragProp, onRe
+             }
+             setIsOpen(open);
+         },
+-        open: isOpen
++        open: isOpen,
++        modal: modal
+     }, /*#__PURE__*/ React__namespace.default.createElement(DrawerContext.Provider, {
+         value: {
+             activeSnapPoint,
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 0dbbce5526681925a81804ced237a045a53c0355..1b03e12949a782c225292b7210d7f345d8fc6410 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1329,14 +1329,14 @@ function Root({ open: openProp, onOpenChange, children, onDrag: onDragProp, onRe
+         }
+     }
+     React__default.useEffect(()=>{
+-        if (!modal) {
++        if (!modal && isOpen) {
+             // Need to do this manually unfortunately
+             window.requestAnimationFrame(()=>{
+                 document.body.style.pointerEvents = 'auto';
+             });
+         }
+     }, [
+-        modal
++        modal, isOpen
+     ]);
+     return /*#__PURE__*/ React__default.createElement(DialogPrimitive.Root, {
+         defaultOpen: defaultOpen,
+@@ -1349,7 +1349,8 @@ function Root({ open: openProp, onOpenChange, children, onDrag: onDragProp, onRe
+             }
+             setIsOpen(open);
+         },
+-        open: isOpen
++        open: isOpen,
++        modal: modal
+     }, /*#__PURE__*/ React__default.createElement(DrawerContext.Provider, {
+         value: {
+             activeSnapPoint,

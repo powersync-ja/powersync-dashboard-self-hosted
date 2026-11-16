@@ -1,0 +1,10 @@
+{
+  "extends": "@powersync-dashboard/typescript-config/tsconfig.react.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "exclude": ["node_modules", "dist"]
+}

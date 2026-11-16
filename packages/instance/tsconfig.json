@@ -1,0 +1,17 @@
+{
+  "extends": "@powersync-dashboard/typescript-config/tsconfig.react.json",
+  "compilerOptions": {
+    // Source is consumed directly by each app; nothing is emitted.
+    "declaration": false,
+    "declarationMap": false,
+    "baseUrl": ".",
+    "paths": {
+      // Resolves the UI package's own internal alias when its source is type-checked from here.
+      // This package uses relative imports only.
+      "@/*": ["../ui/src/*"]
+    },
+    "types": ["vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src", "tests", "*.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}

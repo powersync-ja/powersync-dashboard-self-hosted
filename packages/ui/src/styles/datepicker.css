@@ -1,0 +1,65 @@
+@import 'react-datepicker/dist/react-datepicker.css';
+
+.react-datepicker {
+  user-select: none;
+  border: none !important;
+  background-color: var(--popover) !important;
+  color: var(--popover-foreground) !important;
+}
+
+/* React DatePicker Styles */
+.react-datepicker__header.react-datepicker__header--custom {
+  background-color: transparent;
+  border: none !important;
+  @apply p-0;
+}
+
+.react-datepicker__day {
+  &.react-datepicker__day--outside-month {
+    @apply text-muted-foreground;
+  }
+
+  &:not(.react-datepicker__day--outside-month) {
+    color: var(--foreground) !important;
+  }
+
+  &.react-datepicker__day--keyboard-selected {
+    @apply bg-transparent;
+  }
+
+  &.react-datepicker__day--selecting-range-start,
+  &.react-datepicker__day--selecting-range-end {
+    @apply bg-ring text-foreground hover:bg-transparent;
+  }
+
+  &.react-datepicker__day--in-range:not([aria-disabled='true']):hover {
+    @apply bg-ring text-foreground;
+  }
+
+  &:not([aria-disabled='true']):hover {
+    background-color: var(--ring) !important;
+  }
+
+  /* General in-range styling (excluding start and end) */
+  &.react-datepicker__day--in-range:not(.react-datepicker__day--range-start):not(.react-datepicker__day--range-end) {
+    @apply bg-ring/50 text-foreground;
+  }
+
+  /* Start and end day styling */
+  &.react-datepicker__day--range-start,
+  &.react-datepicker__day--range-end {
+    @apply bg-ring/50 text-foreground;
+  }
+}
+
+.react-datepicker__week .cursor-pointer.react-datepicker__day.react-datepicker__day--in-selecting-range {
+  @apply bg-ring border-accent text-foreground;
+}
+
+.react-datepicker__day-names {
+  @apply text-center;
+}
+
+.react-datepicker__day-name {
+  color: var(--foreground) !important;
+}

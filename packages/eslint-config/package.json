@@ -1,0 +1,25 @@
+{
+  "name": "@powersync-dashboard/eslint-config",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./base": "./base.js",
+    "./react-internal": "./react-internal.js"
+  },
+  "scripts": {
+    "clean": "rm -rf node_modules",
+    "clean:turbo": "rm -rf .turbo node_modules"
+  },
+  "devDependencies": {
+    "@eslint-react/eslint-plugin": "^4.2.3",
+    "@eslint/js": "^9.39.4",
+    "@typescript-eslint/eslint-plugin": "^8.58.2",
+    "@typescript-eslint/parser": "^8.58.2",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-only-warn": "^1.2.1",
+    "eslint-plugin-turbo": "^2.9.18",
+    "globals": "^15.15.0",
+    "typescript-eslint": "^8.61.1"
+  }
+}

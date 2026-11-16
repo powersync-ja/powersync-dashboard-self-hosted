@@ -1,0 +1,17 @@
+{
+  "extends": "@powersync-dashboard/typescript-config/tsconfig.router.json",
+  "compilerOptions": {
+    // Vite bundles the app; nothing is emitted.
+    "declaration": false,
+    "declarationMap": false,
+    "baseUrl": ".",
+    "paths": {
+      "~/*": ["./src/*"],
+      // Resolves the UI package's own internal alias when its source is type-checked from here.
+      "@/*": ["../../packages/ui/src/*"]
+    },
+    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src", "tests", "*.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}

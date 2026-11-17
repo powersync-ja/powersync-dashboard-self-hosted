@@ -41,13 +41,20 @@ nginx runs as the image's unprivileged `nginx` user (uid 101) on port 8080 and w
 
 ```bash
 docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-  -p 8080:8080 \
+  -p 8090:8080 \
+  --network <service-network> \
   -e POWERSYNC_ADMIN_URL=http://powersync:8080 \
   -e POWERSYNC_CLIENT_URL=https://sync.example.com \
   -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/powersync_admin_token \
   -v ./powersync_admin_token:/run/secrets/powersync_admin_token:ro \
   powersync-self-hosted-dashboard
 ```
+
+The dashboard is then at `http://localhost:8090`.
+
+`--network` must be a network the Service's container is on, so `powersync` resolves: Docker's
+default `bridge` network does not resolve container names. For a Compose project it is
+`<project>_default`; `docker network ls` lists them.
 
 In Kubernetes, set `readOnlyRootFilesystem: true` and mount an `emptyDir` at `/tmp`.
 

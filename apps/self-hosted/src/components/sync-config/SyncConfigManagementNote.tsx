@@ -5,10 +5,10 @@ import {
   Button,
   Collapsible,
   CollapsibleContent,
-  CollapsibleTrigger
+  CollapsibleTrigger,
+  InlineCode
 } from '@powersync-dashboard/ui';
 import { ChevronDown, ExternalLink, Info, TriangleAlert } from 'lucide-react';
-import { InlineCode } from '~/components/InlineCode';
 import { UPDATE_SYNC_CONFIG_DOCS_URL } from '~/config/docs-links';
 import type { SyncConfigManagement } from '~/service/service-status';
 

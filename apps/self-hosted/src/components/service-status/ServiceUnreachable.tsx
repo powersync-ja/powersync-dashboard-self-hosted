@@ -6,12 +6,11 @@
  * didn't describe is never guessed into a cause.
  */
 
-import { formatDateTime, LoadingButton } from '@powersync-dashboard/ui';
+import { formatDateTime, InlineCode, LoadingButton } from '@powersync-dashboard/ui';
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SERVICE_CONFIGURATION_DOCS_URL } from '~/config/docs-links';
 import { findServiceRequestError, type ServiceFailureKind } from '~/service/service-errors';
-import { InlineCode } from '~/components/InlineCode';
 import { StatusScreen } from './StatusScreen';
 
 interface Troubleshooting {

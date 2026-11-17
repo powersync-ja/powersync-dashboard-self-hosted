@@ -59,6 +59,7 @@ export * from './components/HealthCard';
 export * from './components/CreditCardDisplay';
 export * from './components/datetime/TimeRangePicker';
 export * from './components/FilledIndicator';
+export * from './components/InlineCode';
 export * from './components/RelativeTime';
 export * from './components/StatusBadge';
 export * from './components/TimestampInfo';

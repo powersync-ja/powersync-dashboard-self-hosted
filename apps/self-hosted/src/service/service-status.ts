@@ -12,10 +12,10 @@ import { z } from 'zod';
 
 /**
  * This release's Minimum Service Version: the first Service release that reports the diagnostics
- * additions. Provisional until that release ships (powersync-dashboard#597); raise it only
- * deliberately, in at least a minor dashboard release.
+ * additions (powersync-dashboard#597). Raise it only deliberately, in at least a minor dashboard
+ * release.
  */
-export const MINIMUM_SERVICE_VERSION = '1.27.0';
+export const MINIMUM_SERVICE_VERSION = '1.27.1';
 
 /**
  * Who owns the Service's Sync Config: its own configuration (`config`), or deployments through

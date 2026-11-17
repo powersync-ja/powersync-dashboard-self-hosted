@@ -37,7 +37,9 @@ touching CLI or CI tokens. Rotating it means restarting the Service and the dash
 ## Running
 
 nginx runs as the image's unprivileged `nginx` user (uid 101) on port 8080 and writes only under
-`/tmp`, so the root filesystem can be read-only:
+`/tmp`, so the root filesystem can be read-only. First save the dashboard's Service token in a
+file named `powersync_admin_token` in the directory you run this from, and keep it out of version
+control:
 
 ```bash
 docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \

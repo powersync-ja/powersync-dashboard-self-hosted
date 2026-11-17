@@ -149,6 +149,10 @@ if [ -n "$token_file" ]; then
   if [ -n "${POWERSYNC_ADMIN_TOKEN:-}" ]; then
     echo "dashboard: both POWERSYNC_ADMIN_TOKEN_FILE and POWERSYNC_ADMIN_TOKEN are set; using POWERSYNC_ADMIN_TOKEN_FILE." >&2
   fi
+  # Docker creates a directory for a bind mount whose source does not exist, so a mistyped host
+  # path arrives as an empty directory rather than a missing file.
+  [ ! -d "$token_file" ] ||
+    fail "POWERSYNC_ADMIN_TOKEN_FILE names a directory. If it is a bind mount, its source file does not exist on the host: Docker creates a directory in its place."
   [ -f "$token_file" ] || fail "POWERSYNC_ADMIN_TOKEN_FILE does not name a file."
   [ -r "$token_file" ] || fail "POWERSYNC_ADMIN_TOKEN_FILE is not readable by the dashboard user (uid $(id -u))."
   token=$(cat "$token_file") || fail "POWERSYNC_ADMIN_TOKEN_FILE could not be read."

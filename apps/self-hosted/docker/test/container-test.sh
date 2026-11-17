@@ -465,6 +465,9 @@ expect_startup_failure "a client URL with script fails startup" 'POWERSYNC_CLIEN
 expect_startup_failure "no token fails startup" 'Set POWERSYNC_ADMIN_TOKEN_FILE' "${CONFIG[@]}"
 expect_startup_failure "a missing token file fails startup" 'POWERSYNC_ADMIN_TOKEN_FILE does not name a file' \
   "${CONFIG[@]}" -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/missing -e "POWERSYNC_ADMIN_TOKEN=$ENV_TOKEN"
+# Mounting a host path that does not exist: Docker creates a directory there.
+expect_startup_failure "a token file mount with no host file fails startup" 'its source file does not exist on the host' \
+  "${CONFIG[@]}" -v "$WORK/no-such-token:/run/secrets/token:ro" -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/token
 # /etc/shadow is root-only in the base image: an unreadable file without depending on the host's
 # file-sharing permissions.
 expect_startup_failure "an unreadable token file fails startup" 'POWERSYNC_ADMIN_TOKEN_FILE is not readable' \

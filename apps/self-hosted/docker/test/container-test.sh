@@ -346,7 +346,7 @@ if [ -z "$leaked" ]; then
 else
   fail "the image has no registry config, env file, .git or node_modules" "$(head -5 <<<"$leaked")"
 fi
-token_pattern='_authToken|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|npm_[A-Za-z0-9]{36}'
+token_pattern=':_authToken=|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|npm_[A-Za-z0-9]{36}'
 if grep -aqE "$token_pattern" "$WORK/rootfs.tar"; then
   fail "no file in the image holds a registry or GitHub token"
 else

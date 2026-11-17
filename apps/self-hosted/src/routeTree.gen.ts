@@ -16,6 +16,7 @@ import { Route as InstanceClientSdkSetupRouteImport } from './routes/instance/cl
 import { Route as InstanceHealthRouteImport } from './routes/instance/health'
 import { Route as InstanceSettingsRouteImport } from './routes/instance/settings'
 import { Route as InstanceSyncStreamsRouteImport } from './routes/instance/sync-streams'
+import { Route as InstanceWriteApiRouteImport } from './routes/instance/write-api'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const InstanceSyncStreamsRoute = InstanceSyncStreamsRouteImport.update({
   path: '/sync-streams',
   getParentRoute: () => InstanceRoute,
 } as any)
+const InstanceWriteApiRoute = InstanceWriteApiRouteImport.update({
+  id: '/write-api',
+  path: '/write-api',
+  getParentRoute: () => InstanceRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/instance/health': typeof InstanceHealthRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
+  '/instance/write-api': typeof InstanceWriteApiRoute
   '/instance/': typeof InstanceIndexRoute
 }
 export interface FileRoutesByTo {
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/instance/health': typeof InstanceHealthRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
+  '/instance/write-api': typeof InstanceWriteApiRoute
   '/instance': typeof InstanceIndexRoute
 }
 export interface FileRoutesById {
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/instance/health': typeof InstanceHealthRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
+  '/instance/write-api': typeof InstanceWriteApiRoute
   '/instance/': typeof InstanceIndexRoute
 }
 export interface FileRouteTypes {
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/instance/health'
     | '/instance/settings'
     | '/instance/sync-streams'
+    | '/instance/write-api'
     | '/instance/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/instance/health'
     | '/instance/settings'
     | '/instance/sync-streams'
+    | '/instance/write-api'
     | '/instance'
   id:
     | '__root__'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/instance/health'
     | '/instance/settings'
     | '/instance/sync-streams'
+    | '/instance/write-api'
     | '/instance/'
   fileRoutesById: FileRoutesById
 }
@@ -165,6 +177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstanceSyncStreamsRouteImport
       parentRoute: typeof InstanceRoute
     }
+    '/instance/write-api': {
+      id: '/instance/write-api'
+      path: '/write-api'
+      fullPath: '/instance/write-api'
+      preLoaderRoute: typeof InstanceWriteApiRouteImport
+      parentRoute: typeof InstanceRoute
+    }
   }
 }
 
@@ -173,6 +192,7 @@ interface InstanceRouteChildren {
   InstanceHealthRoute: typeof InstanceHealthRoute
   InstanceSettingsRoute: typeof InstanceSettingsRoute
   InstanceSyncStreamsRoute: typeof InstanceSyncStreamsRoute
+  InstanceWriteApiRoute: typeof InstanceWriteApiRoute
   InstanceIndexRoute: typeof InstanceIndexRoute
 }
 
@@ -181,6 +201,7 @@ const InstanceRouteChildren: InstanceRouteChildren = {
   InstanceHealthRoute: InstanceHealthRoute,
   InstanceSettingsRoute: InstanceSettingsRoute,
   InstanceSyncStreamsRoute: InstanceSyncStreamsRoute,
+  InstanceWriteApiRoute: InstanceWriteApiRoute,
   InstanceIndexRoute: InstanceIndexRoute,
 }
 

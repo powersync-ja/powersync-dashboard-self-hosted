@@ -8,7 +8,7 @@ import { renderHookWithInstanceData } from '../lib/render';
 
 describe('useConnectorSnippetQuery', () => {
   it('fills the template with the client URL of the instance shown, loading it only once', async () => {
-    const rendered = renderHookWithInstanceData(() => useConnectorSnippetQuery('generic-typescript'), {
+    const rendered = renderHookWithInstanceData(() => useConnectorSnippetQuery('generic/typescript'), {
       instanceData: createInMemoryInstanceData({ connectionUrls: { client: 'https://first.example.com' } })
     });
     await waitFor(() => expect(rendered.result.current.data).toContain('https://first.example.com'));
@@ -25,18 +25,18 @@ describe('useConnectorSnippetQuery', () => {
     expect(
       rendered.queryClient
         .getQueryCache()
-        .findAll({ queryKey: instanceDataKeys.connectorSnippet('generic-typescript') })
+        .findAll({ queryKey: instanceDataKeys.connectorSnippet('generic/typescript') })
     ).toHaveLength(1);
   });
 
   it('shows nothing from the previous template while the next one loads', async () => {
-    let snippetId: ConnectorSnippetId = 'generic-typescript';
+    let snippetId: ConnectorSnippetId = 'generic/typescript';
     const rendered = renderHookWithInstanceData(() => useConnectorSnippetQuery(snippetId), {
       instanceData: createInMemoryInstanceData()
     });
     await waitFor(() => expect(rendered.result.current.data).toBeDefined());
 
-    snippetId = 'generic-dart';
+    snippetId = 'generic/dart';
     rendered.rerender();
 
     expect(rendered.result.current.data).toBeUndefined();

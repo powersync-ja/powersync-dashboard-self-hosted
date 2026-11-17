@@ -7,10 +7,10 @@ declare module '*.svg' {
   export default src;
 }
 
-declare module '*.txt?raw' {
-  /** The file's text */
-  const content: string;
-  export default content;
+declare module '*.png' {
+  /** The asset's URL */
+  const src: string;
+  export default src;
 }
 
 declare module '*?worker' {

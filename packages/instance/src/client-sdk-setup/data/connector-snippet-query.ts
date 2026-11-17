@@ -3,7 +3,7 @@
  * @module client-sdk-setup/data/connector-snippet-query
  */
 
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { useInstanceData } from '../../instance-data/InstanceDataProvider';
 import { instanceDataKeys } from '../../instance-data/keys';
 import { type ConnectorSnippetId, fillConnectorSnippet, loadConnectorSnippet } from './connector-snippets';
@@ -18,12 +18,18 @@ export const connectorSnippetQueryOptions = (snippetId: ConnectorSnippetId) =>
 
 /**
  * Loads the template once, whichever instance asks, and fills in the client URL of the instance
- * shown. A different template shows nothing until it has loaded.
+ * shown. A different template shows nothing until it has loaded, unless `shouldKeepPrevious` keeps
+ * the last one on screen meanwhile. Either way the client URL is the current instance's, since
+ * `select` runs on the kept template too.
  */
-export const useConnectorSnippetQuery = (snippetId: ConnectorSnippetId) => {
+export const useConnectorSnippetQuery = (
+  snippetId: ConnectorSnippetId,
+  { shouldKeepPrevious = false }: { shouldKeepPrevious?: boolean } = {}
+) => {
   const { connectionUrls } = useInstanceData();
   return useQuery({
     ...connectorSnippetQueryOptions(snippetId),
-    select: (template) => fillConnectorSnippet(template, connectionUrls.client)
+    select: (template) => fillConnectorSnippet(template, connectionUrls.client),
+    placeholderData: shouldKeepPrevious ? keepPreviousData : undefined
   });
 };

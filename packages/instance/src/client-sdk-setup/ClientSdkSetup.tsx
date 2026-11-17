@@ -35,6 +35,7 @@ import { ClientSdkStepStatus } from './ClientSdkStepStatus';
 import { useConnectorSnippetQuery } from './data/connector-snippet-query';
 import { SupabaseConnectorToggle } from './SupabaseConnectorToggle';
 import { useClientSchema } from './useClientSchema';
+import { useRememberedClientSdkLanguage } from './useRememberedClientSdkLanguage';
 
 export interface ClientSdkSetupProps {
   /** The SDK selected first. Defaults to TypeScript. */
@@ -68,8 +69,10 @@ export function ClientSdkSetup({
 }: ClientSdkSetupProps) {
   const { instanceId, supabaseAuth } = useInstanceData();
   const syncConfigFormat = useSyncConfigFormat();
+  const { language: rememberedLanguage, rememberLanguage } = useRememberedClientSdkLanguage(instanceId);
+  // A language the app passes in (from its URL) wins over the one remembered for the instance.
   const [selectedLanguage, setSelectedLanguage] = useState<ClientSdkLanguage>(
-    initialLanguage ?? DEFAULT_CLIENT_SDK_LANGUAGE
+    initialLanguage ?? rememberedLanguage ?? DEFAULT_CLIENT_SDK_LANGUAGE
   );
   const [supabaseChoice, setSupabaseChoice] = useState<SupabaseChoice | null>(null);
   const languageConfig = getClientSdkLanguageConfig(selectedLanguage);
@@ -96,6 +99,7 @@ export function ClientSdkSetup({
   const handleLanguageChange = (value: string) => {
     if (isClientSdkLanguage(value)) {
       setSelectedLanguage(value);
+      rememberLanguage(value);
       onLanguageChange?.(value);
     }
   };

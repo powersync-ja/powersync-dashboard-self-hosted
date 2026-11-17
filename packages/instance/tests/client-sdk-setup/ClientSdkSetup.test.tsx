@@ -106,6 +106,45 @@ describe('ClientSdkSetup', () => {
     expect(languageSelect()).toHaveTextContent('Kotlin');
   });
 
+  describe('remembered language', () => {
+    it('opens on the SDK last picked for the instance', async () => {
+      const user = userEvent.setup();
+      const first = renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance() });
+      await screen.findByTestId('file-schema.ts');
+      await chooseLanguage(user, 'Dart');
+      first.unmount();
+
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance() });
+
+      expect(await screen.findByRole('tab', { name: 'schema.dart' })).toBeInTheDocument();
+      expect(languageSelect()).toHaveTextContent('Dart');
+    });
+
+    it('lets the SDK the app asks for win over the remembered one', async () => {
+      localStorage.setItem('powersync-dashboard:client-sdk-language:instance_1', 'dart');
+      renderWithInstanceData(<ClientSdkSetup initialLanguage="kotlin" />, { instanceData: deployedInstance() });
+
+      expect(await screen.findByRole('tab', { name: 'schema.kt' })).toBeInTheDocument();
+    });
+
+    it('doesn’t carry one instance’s language to another', async () => {
+      localStorage.setItem('powersync-dashboard:client-sdk-language:instance_1', 'dart');
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance({ instanceId: 'instance_2' }) });
+
+      expect(await screen.findByRole('tab', { name: 'schema.ts' })).toBeInTheDocument();
+    });
+
+    it('falls back to TypeScript when storage can’t be read', async () => {
+      const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance() });
+
+      expect(await screen.findByRole('tab', { name: 'schema.ts' })).toBeInTheDocument();
+      getItem.mockRestore();
+    });
+  });
+
   it('gives TypeScript its own logo instead of the JavaScript one', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance() });

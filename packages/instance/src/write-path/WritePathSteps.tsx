@@ -1,0 +1,237 @@
+/**
+ * @fileoverview The two things a person does to set up writes, for the Write Backend they picked
+ * @module write-path/WritePathSteps
+ */
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CopyButton,
+  Field,
+  FieldLabel,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@powersync-dashboard/ui';
+import buildYourOwnBackendPrompt from '@powersync/docs-content/prompts/build-your-own-backend';
+import existingApiPrompt from '@powersync/docs-content/prompts/existing-api';
+import { ExternalLink } from 'lucide-react';
+import type { ReactNode } from 'react';
+import {
+  CLIENT_SDK_LANGUAGE_CONFIGS,
+  type ClientSdkLanguage,
+  getClientSdkLanguageConfig,
+  isClientSdkLanguage
+} from '../client-sdk-setup/client-sdk-languages';
+import { WritePathConnector } from './WritePathConnector';
+import { getWriteBackendConfig, resolveWritePathConnector, type WriteBackend } from './write-backends';
+
+export interface WritePathPrompt {
+  id: 'build-your-own-backend' | 'existing-api';
+  prompt: string;
+  description: string;
+}
+
+export interface WritePathStepsProps {
+  writeBackend: WriteBackend | undefined;
+  language: ClientSdkLanguage | undefined;
+  onLanguageChange: (language: ClientSdkLanguage) => void;
+  /** The client URL the PowerSync connector syncs from; empty when the app doesn't know it */
+  clientUrl: string;
+  /** App-owned card that lets a person copy a prompt for their coding agent */
+  renderPrompt: (prompt: WritePathPrompt) => ReactNode;
+}
+
+const BUILD_YOUR_OWN_BACKEND: WritePathPrompt = {
+  id: 'build-your-own-backend',
+  prompt: buildYourOwnBackendPrompt,
+  description: 'Run it in your backend repository. It builds the write API the reference connector calls.'
+};
+
+const EXISTING_API: WritePathPrompt = {
+  id: 'existing-api',
+  prompt: existingApiPrompt,
+  description: 'Run it in your app repository. It writes uploadData() for the API your backend already has.'
+};
+
+export function WritePathSteps({
+  writeBackend,
+  language,
+  onLanguageChange,
+  clientUrl,
+  renderPrompt
+}: WritePathStepsProps) {
+  const backend = writeBackend ? getWriteBackendConfig(writeBackend) : undefined;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <StepCard
+        number={1}
+        title="Build Your Backend"
+        description="Accept uploaded changes and apply them to your database.">
+        {backend ? (
+          <>
+            <DocsLink href={backend.docsUrl}>{backend.docsLabel}</DocsLink>
+            {backend.hasBackendPrompt && renderPrompt(BUILD_YOUR_OWN_BACKEND)}
+          </>
+        ) : (
+          <ChooseHint>Choose a Write Backend above.</ChooseHint>
+        )}
+      </StepCard>
+
+      <StepCard
+        number={2}
+        title="Connect Your Client"
+        description="Upload the changes your app makes locally to your backend.">
+        <ClientStep
+          backendKey={writeBackend}
+          language={language}
+          onLanguageChange={onLanguageChange}
+          clientUrl={clientUrl}
+          renderPrompt={renderPrompt}
+        />
+      </StepCard>
+    </div>
+  );
+}
+
+interface ClientStepProps {
+  backendKey: WriteBackend | undefined;
+  language: ClientSdkLanguage | undefined;
+  onLanguageChange: (language: ClientSdkLanguage) => void;
+  clientUrl: string;
+  renderPrompt: (prompt: WritePathPrompt) => ReactNode;
+}
+
+function ClientStep({ backendKey, language, onLanguageChange, clientUrl, renderPrompt }: ClientStepProps) {
+  if (!backendKey) {
+    return <ChooseHint>Choose a Write Backend above.</ChooseHint>;
+  }
+  const backend = getWriteBackendConfig(backendKey);
+  if (backend.connector === 'none') {
+    return renderPrompt(EXISTING_API);
+  }
+  // Only a connector depends on the language, so the select leads the step that shows one, labelled
+  // and left-aligned like Client SDK Setup's.
+  const languageSelect = <AppLanguageSelect language={language} onLanguageChange={onLanguageChange} />;
+  if (!language) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        {languageSelect}
+        <ChooseHint>Choose your app language to see its connector.</ChooseHint>
+      </div>
+    );
+  }
+
+  const languageConfig = getClientSdkLanguageConfig(language);
+  const connector = resolveWritePathConnector(backend, languageConfig);
+  if (connector.kind === 'none') {
+    return renderPrompt(EXISTING_API);
+  }
+
+  // Supabase connectors read the PowerSync URL from app config rather than from the code.
+  const shouldShowClientUrl = backend.connector === 'supabase' && !connector.isSupabaseFallback && clientUrl !== '';
+
+  return (
+    <div className="flex flex-col gap-3">
+      {languageSelect}
+      {connector.isSupabaseFallback && (
+        <p className="text-sm text-muted-foreground">
+          There’s no Supabase connector for {languageConfig.label} yet, so this is the generic connector.
+        </p>
+      )}
+      {shouldShowClientUrl && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-medium">PowerSync URL</span>
+          <code className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">{clientUrl}</code>
+          <CopyButton text={clientUrl} iconOnly variant="ghost" size="sm" />
+        </div>
+      )}
+      <WritePathConnector snippetId={connector.snippetId} languageConfig={languageConfig} />
+    </div>
+  );
+}
+
+interface AppLanguageSelectProps {
+  language: ClientSdkLanguage | undefined;
+  onLanguageChange: (language: ClientSdkLanguage) => void;
+}
+
+function AppLanguageSelect({ language, onLanguageChange }: AppLanguageSelectProps) {
+  const handleValueChange = (value: string) => {
+    if (isClientSdkLanguage(value)) {
+      onLanguageChange(value);
+    }
+  };
+
+  return (
+    // Sized to its content (self-start, since the step is a flex column that stretches children): a
+    // horizontal Field stretches its label, which would push the select to the far edge.
+    <Field orientation="horizontal" className="w-auto self-start">
+      <FieldLabel htmlFor="write-path-language-select">App Language</FieldLabel>
+      <Select value={language ?? ''} onValueChange={handleValueChange}>
+        <SelectTrigger id="write-path-language-select" className="w-56">
+          <SelectValue placeholder="Select language" />
+        </SelectTrigger>
+        <SelectContent position="popper" side="bottom">
+          {CLIENT_SDK_LANGUAGE_CONFIGS.map((config) => (
+            <SelectItem key={config.key} value={config.key}>
+              <img src={config.icon} alt="" className="size-4" />
+              {config.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+interface StepCardProps {
+  number: number;
+  title: string;
+  description: string;
+  children: ReactNode;
+}
+
+function StepCard({ number, title, description, children }: StepCardProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium tabular-nums">
+            {number}
+          </span>
+          {title}
+        </CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+function ChooseHint({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
+}
+
+interface DocsLinkProps {
+  href: string;
+  children: ReactNode;
+}
+
+function DocsLink({ href, children }: DocsLinkProps) {
+  return (
+    <a
+      className="inline-flex w-fit items-center gap-1 text-sm font-medium underline hover:text-foreground"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer">
+      {children} <ExternalLink className="size-3.5" />
+    </a>
+  );
+}

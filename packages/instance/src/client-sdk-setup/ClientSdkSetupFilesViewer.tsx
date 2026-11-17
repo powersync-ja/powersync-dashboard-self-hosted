@@ -8,13 +8,16 @@ interface ClientSdkSetupFilesViewerProps {
   defaultFileId?: ClientSdkSetupFile['id'];
   /** Stretch to the height the parent leaves, like a page's editor, instead of sizing to the code */
   shouldFillHeight?: boolean;
+  /** Always the full height, however short the code, so switching files never resizes the page */
+  isFixedHeight?: boolean;
 }
 
 /** The setup files as tabs, each with a copy button. */
 export function ClientSdkSetupFilesViewer({
   files,
   defaultFileId,
-  shouldFillHeight = false
+  shouldFillHeight = false,
+  isFixedHeight = false
 }: ClientSdkSetupFilesViewerProps) {
   const initialFileId = defaultFileId && files.some((file) => file.id === defaultFileId) ? defaultFileId : files[0]?.id;
 
@@ -65,7 +68,7 @@ export function ClientSdkSetupFilesViewer({
                 language={file.language}
                 filename={file.filename}
                 maxHeight={400}
-                minHeight={180}
+                minHeight={isFixedHeight ? 400 : 180}
               />
             )}
           </TabsContent>

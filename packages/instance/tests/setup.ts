@@ -4,6 +4,8 @@ import { afterEach, vi } from 'vitest';
 
 afterEach(() => {
   cleanup();
+  // Features remember per-browser choices, such as the client SDK language; each test starts clean.
+  localStorage.clear();
 });
 
 // Radix primitives (ScrollArea, Tooltip) observe their size.

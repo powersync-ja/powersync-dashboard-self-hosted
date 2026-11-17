@@ -54,6 +54,8 @@ export * from './components/loaders/CircleLoader';
 export * from './components/ConfirmTooltipButton';
 export * from './components/TooltipButton';
 export * from './components/CopyButton';
+export * from './components/PromptCard';
+export * from './components/brand/SupabaseLogo';
 export * from './components/EmptyData';
 export * from './components/HealthCard';
 export * from './components/CreditCardDisplay';

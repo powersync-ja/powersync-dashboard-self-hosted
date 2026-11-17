@@ -42,6 +42,8 @@ export { diagnosticsSnapshotQueryOptions, useDiagnosticsQuery } from './diagnost
 // Sync config
 export { syncConfigTerm } from './sync-config/terminology';
 export { useSyncConfigFormat } from './sync-config/data/sync-config-query';
+export { useDeployedSyncConfig } from './sync-config/data/useDeployedSyncConfig';
+export { useSourceSchemaQuery } from './sync-config/data/useSourceSchemaQuery';
 export { SYNC_STREAMS_DOCS_URL, syncConfigDocsUrl } from './sync-config/editor/sync-config-editor.constants';
 
 // Health features

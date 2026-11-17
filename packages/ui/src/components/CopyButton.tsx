@@ -7,6 +7,7 @@ import { Check, Copy } from 'lucide-react';
 import React, { useState, type ReactElement } from 'react';
 import { copyToClipboard } from '@/lib/clipboard';
 import { Button } from './shadcn/button';
+import { TooltipButton } from './TooltipButton';
 
 type ButtonProps = React.ComponentProps<typeof Button>;
 import { cn } from '@/lib/utils';
@@ -27,6 +28,8 @@ export interface CopyButtonProps {
   size?: ButtonProps['size'];
   /** Called after the text is successfully copied to the clipboard */
   onCopy?: () => void;
+  /** Shown on hover, and as "Copied" once copied. With `iconOnly` it also names the button. */
+  tooltip?: string;
 }
 
 /**
@@ -60,7 +63,8 @@ export function CopyButton({
   iconOnly = false,
   variant = 'outline',
   size = 'default',
-  onCopy
+  onCopy,
+  tooltip
 }: CopyButtonProps): ReactElement {
   const [showCopied, setShowCopied] = useState(false);
 
@@ -76,7 +80,13 @@ export function CopyButton({
   };
 
   return (
-    <Button variant={variant} size={size} onClick={handleCopy} className={cn('flex items-center gap-2', className)}>
+    <TooltipButton
+      tooltip={tooltip && (showCopied ? 'Copied' : tooltip)}
+      aria-label={iconOnly ? tooltip : undefined}
+      variant={variant}
+      size={size}
+      onClick={handleCopy}
+      className={cn('flex items-center gap-2', className)}>
       {showCopied ? (
         <>
           <Check className="w-4 h-4" />
@@ -88,6 +98,6 @@ export function CopyButton({
           {!iconOnly && 'Copy to clipboard'}
         </>
       )}
-    </Button>
+    </TooltipButton>
   );
 }

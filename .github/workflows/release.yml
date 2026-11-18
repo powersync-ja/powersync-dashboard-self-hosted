@@ -1,6 +1,6 @@
 #  Releases the Self-hosted Dashboard: builds and tests the image of `main`, promotes that image to
-#  `X.Y.Z` and `X.Y` on Docker Hub, and creates a draft GitHub Release with its Minimum Service
-#  Version, compatibility notes and SBOMs.
+#  `X.Y.Z`, `X.Y` and `latest` on Docker Hub, and creates a draft GitHub Release with its Minimum
+#  Service Version, compatibility notes and SBOMs.
 #
 #  Run by hand (workflow_dispatch) on `main`. It releases the version in
 #  apps/self-hosted/package.json, so a release starts with a version bump reaching `main`. Leave
@@ -9,7 +9,7 @@
 #
 #  It runs the same checks and container tests as a pull request (self-hosted-build.yml) and pushes
 #  the image untagged, by digest. Only after that digest passes validation, the compatibility check
-#  and the SBOM export does it get `X.Y.Z` and `X.Y`. `latest` is never published.
+#  and the SBOM export does it get its release tags.
 #
 #  The GitHub Release is a draft, for tag `vX.Y.Z`. The tag does not exist until a maintainer
 #  publishes the draft; GitHub then creates it on the released commit. Publish it before the next
@@ -18,9 +18,9 @@
 #
 #  Re-running is safe. A version already published is never rebuilt: the build is skipped and the
 #  release validates and promotes the image `X.Y.Z` already names, at the commit that image was
-#  built from, so a re-run finishes a release that failed after publishing `X.Y.Z`. `X.Y` moves only
-#  forward, to the newest patch in its line. A GitHub Release that already exists keeps its notes,
-#  which maintainers may have edited, and gets its SBOMs re-uploaded.
+#  built from, so a re-run finishes a release that failed after publishing `X.Y.Z`. `X.Y` moves
+#  forward to the newest patch in its line and `latest` moves forward across all release lines.
+#  A GitHub Release that already exists keeps its notes and gets its SBOMs re-uploaded.
 #
 #  Docker Hub is reached through its OIDC connection, from the `dockerhub` environment: there is no
 #  registry secret.
@@ -35,7 +35,7 @@ on:
         type: boolean
         default: true
 
-# One release at a time, so two releases in one line cannot race to move `X.Y`.
+# One release at a time, so releases cannot race to move `X.Y` or `latest`.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false

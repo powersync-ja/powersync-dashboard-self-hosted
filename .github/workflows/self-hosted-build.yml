@@ -14,7 +14,7 @@
 #    build time, which the app shows as version `X.Y.Z-dev.<YYYYMMDDHHMMSS>`. Its version label
 #    fails the release's check, so it can never be released.
 #  - `release`: pushed untagged, by digest, as version `X.Y.Z` from package.json. The release
-#    validates that digest and promotes it to `X.Y.Z` and `X.Y` without rebuilding it.
+#    validates that digest and promotes it to `X.Y.Z`, `X.Y` and `latest` without rebuilding it.
 #
 #  Nothing here reads a secret: the image and the app must build from public sources only
 #  (ADR-0013), and the push logs in to Docker Hub through its OIDC connection, in the environment

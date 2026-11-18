@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Promotes the Self-hosted Dashboard image built for a release to its version tags, without
-# rebuilding it:
+# Tags the Self-hosted Dashboard release image without rebuilding it:
 #
 #   apps/self-hosted/docker/release/promote.sh --image <repository> --sha <commit> --version X.Y.Z --digest <digest> [--dry-run]
 #
 # The image is <repository>@<digest>: the release's build, pushed untagged by digest, or the image
-# X.Y.Z already names when a release is re-run. It is tagged X.Y.Z, and X.Y when X.Y.Z is the newest
-# patch in that line. Every tag names the image's own index, so the release keeps its digest,
-# platforms and SBOM. Use release.sh to validate compatibility and SBOMs before promotion.
+# X.Y.Z already names when a release is re-run. It is tagged X.Y.Z, X.Y when it is the newest patch
+# in that line, and latest when it is the newest release across all lines. Every tag names the
+# image's own index, so the release keeps its digest, platforms and SBOM. Use release.sh to
+# validate compatibility and SBOMs before promotion.
 #
 # Fails, changing nothing, when the image is missing, is not built for every release platform, or
 # is labelled with a version other than X.Y.Z or a revision other than <commit>. Safe to re-run:
@@ -177,6 +177,29 @@ else
   else
     retag "$MINOR"
     MINOR_MOVED=true
+  fi
+fi
+
+# latest moves forward across release lines, independently of X.Y.
+echo "Latest release"
+
+LATEST=$(inspect "$IMAGE:latest")
+if [ -z "$LATEST" ]; then
+  retag latest
+else
+  LATEST_DIGEST=$(jq -r '.digest' <<<"$LATEST")
+  if [ "$LATEST_DIGEST" = "$DIGEST" ]; then
+    echo "  $IMAGE:latest is already $DIGEST"
+  else
+    LATEST_VERSION=$(distinct_label "$(labels "$IMAGE@$LATEST_DIGEST")" org.opencontainers.image.version)
+    if ! [[ "$LATEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      error "$IMAGE:latest is version '$LATEST_VERSION', which is not a plain X.Y.Z version."
+    fi
+    if [ "$(printf '%s\n%s\n' "$LATEST_VERSION" "$VERSION" | sort -V | tail -1)" = "$VERSION" ]; then
+      retag latest
+    else
+      echo "  $IMAGE:latest stays on the newer $LATEST_VERSION"
+    fi
   fi
 fi
 

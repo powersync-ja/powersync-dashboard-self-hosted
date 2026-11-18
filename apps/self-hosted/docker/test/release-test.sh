@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Release tests for the Self-hosted Dashboard: promoting release builds to their version
-# tags against a throwaway local registry, and the release notes against a throwaway git repository.
+# Tests Self-hosted Dashboard image promotion against a throwaway local registry and release
+# notes against a throwaway git repository.
 #
 #   apps/self-hosted/docker/test/release-test.sh
 #
@@ -125,6 +125,7 @@ A=$(release_build "$(sha 1)" 0.1.0)
 B=$(release_build "$(sha 2)" 0.1.0)
 C=$(release_build "$(sha 3)" 0.1.1)
 D=$(release_build "$(sha 4)" 0.2.0)
+OLDER_LINE_PATCH=$(release_build "$(sha 10)" 0.1.2)
 SINGLE_PLATFORM=$(release_build "$(sha 5)" 0.3.0 linux/amd64)
 OTHER_REVISION=$(release_build "$(sha 6)" 0.3.0 linux/amd64,linux/arm64 "$(sha 7)")
 # Dev builds are only ever pushed as dev-*; this checks their version label alone would stop one.
@@ -162,6 +163,7 @@ expect_failure "a version that is not X.Y.Z fails the release" "not a plain X.Y.
 promote --sha "$(sha 1)" --version 0.1.0 --digest "$A" --dry-run
 expect_success "a dry run of a valid image succeeds"
 expect_output "a dry run says what it would tag" "would tag $IMAGE:0.1.0"
+expect_output "a dry run previews publishing latest" "would tag $IMAGE:latest"
 
 [ -z "$(tags)" ] && pass "rejected images and dry runs tag nothing" || fail "rejected images and dry runs tag nothing" "tags: $(tags)"
 
@@ -171,6 +173,7 @@ GITHUB_OUTPUT=$WORK/github-output promote --sha "$(sha 1)" --version 0.1.0 --dig
 expect_success "a valid image is released"
 [ "$(digest_of "$IMAGE:0.1.0")" = "$A" ] && pass "X.Y.Z is the release build's digest" || fail "X.Y.Z is the release build's digest"
 [ "$(digest_of "$IMAGE:0.1")" = "$A" ] && pass "X.Y is the release build's digest" || fail "X.Y is the release build's digest"
+[ "$(digest_of "$IMAGE:latest")" = "$A" ] && pass "latest is the release build's digest" || fail "latest is the release build's digest"
 if grep -qx "digest=$A" "$WORK/github-output" && grep -qx 'minor_moved=true' "$WORK/github-output"; then
   pass "the digest and X.Y move are written to GITHUB_OUTPUT"
 else
@@ -197,6 +200,7 @@ echo "Re-running"
 GITHUB_OUTPUT=$WORK/rerun-output promote --sha "$(sha 1)" --version 0.1.0 --digest "$A"
 expect_success "re-running the same release succeeds"
 expect_output "re-running the same release leaves X.Y.Z as it is" "$IMAGE:0.1.0 is already $A"
+expect_output "re-running the same release leaves latest as it is" "$IMAGE:latest is already $A"
 grep -qx 'minor_moved=false' "$WORK/rerun-output" && pass "re-running does not move X.Y" || fail "re-running does not move X.Y"
 
 promote --sha "$(sha 1)" --version 0.1.0 --digest "$B" --dry-run
@@ -213,19 +217,27 @@ echo "Release lines"
 promote --sha "$(sha 3)" --version 0.1.1 --digest "$C"
 expect_success "a patch release is released"
 [ "$(digest_of "$IMAGE:0.1")" = "$C" ] && pass "X.Y moves to the newer patch" || fail "X.Y moves to the newer patch"
+[ "$(digest_of "$IMAGE:latest")" = "$C" ] && pass "latest moves to the newer patch" || fail "latest moves to the newer patch"
 [ "$(digest_of "$IMAGE:0.1.0")" = "$A" ] && pass "the older patch keeps its tag" || fail "the older patch keeps its tag"
 
 promote --sha "$(sha 1)" --version 0.1.0 --digest "$A"
 expect_success "re-running an older patch's release succeeds"
 expect_output "re-running an older patch's release says X.Y stays" "stays on the newer 0.1.1"
 [ "$(digest_of "$IMAGE:0.1")" = "$C" ] && pass "X.Y never moves back to an older patch" || fail "X.Y never moves back to an older patch"
+[ "$(digest_of "$IMAGE:latest")" = "$C" ] && pass "latest stays on the newer patch" || fail "latest stays on the newer patch"
 
 promote --sha "$(sha 4)" --version 0.2.0 --digest "$D"
 expect_success "a minor release is released"
 [ "$(digest_of "$IMAGE:0.2")" = "$D" ] && pass "a minor release starts its own X.Y" || fail "a minor release starts its own X.Y"
 [ "$(digest_of "$IMAGE:0.1")" = "$C" ] && pass "a minor release leaves the older X.Y" || fail "a minor release leaves the older X.Y"
+[ "$(digest_of "$IMAGE:latest")" = "$D" ] && pass "latest moves to the newer minor" || fail "latest moves to the newer minor"
 
-[ "$(tags)" = "0.1 0.1.0 0.1.1 0.2 0.2.0" ] && pass "only release versions are tagged" || fail "only release versions are tagged" "tags: $(tags)"
+promote --sha "$(sha 10)" --version 0.1.2 --digest "$OLDER_LINE_PATCH"
+expect_success "a patch in an older line is released"
+[ "$(digest_of "$IMAGE:0.1")" = "$OLDER_LINE_PATCH" ] && pass "the older line advances to its newest patch" || fail "the older line advances to its newest patch"
+[ "$(digest_of "$IMAGE:latest")" = "$D" ] && pass "latest stays on the newer minor" || fail "latest stays on the newer minor"
+
+[ "$(tags)" = "0.1 0.1.0 0.1.1 0.1.2 0.2 0.2.0 latest" ] && pass "version tags and latest are published" || fail "version tags and latest are published" "tags: $(tags)"
 
 echo "Published versions"
 
@@ -310,6 +322,7 @@ expect_unpublished_patch() {
   run docker buildx imagetools inspect "$IMAGE:$1"
   expect_failure "$1 was not published" 'not found'
   [ "$(digest_of "$IMAGE:0.2")" = "$BASELINE" ] && pass "failed release leaves X.Y unchanged" || fail "failed release leaves X.Y unchanged"
+  [ "$(digest_of "$IMAGE:latest")" = "$BASELINE" ] && pass "failed release leaves latest unchanged" || fail "failed release leaves latest unchanged"
 }
 
 # A release workflow dry run builds and tests the image but pushes nothing, so has no digest.
@@ -330,6 +343,8 @@ run docker buildx imagetools inspect "$IMAGE:0.2.0"
 expect_failure "dry run does not publish X.Y.Z" 'not found'
 run docker buildx imagetools inspect "$IMAGE:0.2"
 expect_failure "dry run does not publish X.Y" 'not found'
+run docker buildx imagetools inspect "$IMAGE:latest"
+expect_failure "dry run does not publish latest" 'not found'
 release_image --version 0.2.0 --sha "$raised" --digest "$RAISED"
 expect_success "the complete release sequence publishes a valid first release"
 BASELINE=$(digest_of "$IMAGE:0.2.0")
@@ -362,6 +377,7 @@ release_image --version 0.2.3 --sha "$fixed" --digest "$FIXED"
 expect_success "a compatible patch publishes after every preflight check passes"
 [ "$(digest_of "$IMAGE:0.2")" = "$FIXED" ] && [ "$(digest_of "$IMAGE:0.2.3")" = "$FIXED" ] &&
   pass "the validated patch is X.Y.Z and advances X.Y" || fail "the validated patch is X.Y.Z and advances X.Y"
+[ "$(digest_of "$IMAGE:latest")" = "$FIXED" ] && pass "the validated patch advances latest" || fail "the validated patch advances latest"
 grep -q 'Minimum Service Version unchanged since 0.2.0' "$WORK/artifacts/notes.md" &&
   pass "notes compare against the published version" || fail "notes compare against the published version"
 

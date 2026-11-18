@@ -80,8 +80,8 @@ Images are published to Docker Hub as `powersync/powersync-dashboard` for `linux
 `linux/arm64`.
 
 - `X.Y.Z` pins a fixed release; `X.Y` tracks the newest patch in that minor version.
+- `latest` tracks the newest release across all release lines.
 - `dev-<YYYYMMDDHHMMSS>` identifies a dev build of `main`, which is never released.
-- There is no `latest` tag.
 
 # License
 

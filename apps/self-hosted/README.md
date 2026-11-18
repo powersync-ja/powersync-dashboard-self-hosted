@@ -29,7 +29,7 @@ pnpm --filter @powersync-dashboard/self-hosted test
 
 The image is published to Docker Hub as `powersync/powersync-dashboard` for `linux/amd64` and
 `linux/arm64`. It has its own version in `apps/self-hosted/package.json` and releases independently
-of the Cloud dashboard. There is no `latest` tag.
+of the Cloud dashboard.
 
 Images are built and published from the public repository,
 [powersync-ja/powersync-dashboard-self-hosted](https://github.com/powersync-ja/powersync-dashboard-self-hosted),
@@ -40,6 +40,7 @@ and the GitHub Releases.
 | --- | --- |
 | `X.Y.Z` | Fixed release; never rebuilt or replaced. Pin this tag or its digest for reproducible deployments. |
 | `X.Y` | Tracks the newest patch in that minor version; moves forward only. |
+| `latest` | Tracks the newest release across all release lines; moves forward only. |
 | `dev-<YYYYMMDDHHMMSS>` | Dev build of `main` from a manually triggered workflow, named by its UTC build time. Cannot be promoted to a release. |
 
 ### Cutting a release
@@ -57,7 +58,7 @@ and the GitHub Releases.
 2. Merge the pull request and wait for it to reach the public repository's `main`.
 3. In the public repository, run the `Release` workflow on `main` with `dry_run` enabled, which is
    its default. It builds and tests the image and previews the notes, publishing nothing.
-4. Run `Release` again with `dry_run` disabled. It publishes `X.Y.Z` and `X.Y` and creates a draft
+4. Run `Release` again with `dry_run` disabled. It publishes the image tags and creates a draft
    GitHub Release.
 5. Review the draft's notes, add any customer-facing guidance beyond the generated changes and
    compatibility information, and publish it. Publishing creates the tag `vX.Y.Z` on the released
@@ -67,12 +68,12 @@ The release workflow releases the version in `package.json` on `main`. It builds
 image with the same checks and container tests as a pull request, and pushes it untagged. It then
 validates that image's commit, version and platforms, checks compatibility against the previous
 published image, and exports the per-platform SBOMs (software bills of materials). Only then does
-it tag that same digest `X.Y.Z` and `X.Y`, and create the draft GitHub Release with the Minimum
-Service Version, compatibility changes and SBOMs.
+it tag that same digest `X.Y.Z`, update `X.Y` and `latest` when the release is newer, and create
+the draft GitHub Release with the Minimum Service Version, compatibility changes and SBOMs.
 
 To retry a failed release, run the workflow again. A version already published is not rebuilt: the
-re-run promotes the image `X.Y.Z` already names, `X.Y` never moves backward, and existing release
-notes are preserved.
+re-run promotes the image `X.Y.Z` already names, `X.Y` and `latest` move forward only, and existing
+release notes are preserved.
 
 ### Dev builds
 

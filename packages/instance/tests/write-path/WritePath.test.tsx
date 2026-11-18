@@ -61,7 +61,7 @@ describe('Write Path guide', () => {
   it('asks for a Write Backend before showing either step', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
-    expect(within(step('Build Your Backend')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
+    expect(within(step('Set Up Your Write API')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
     expect(within(step('Connect Your Client')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'App Language' }), 'no connector to pick a language for').toBeNull();
   });
@@ -79,9 +79,18 @@ describe('Write Path guide', () => {
 
     expect(supabaseChoice()).toBeChecked();
     expect(backendRadio('Supabase PostgREST')).toBeChecked();
-    expect(within(step('Build Your Backend')).getByRole('link', { name: /Supabase PostgREST/ })).toHaveAttribute(
+    const setupStep = step('Use Supabase as Your Write API');
+    expect(setupStep).toHaveTextContent(/nothing to deploy/);
+    expect(within(setupStep).getByRole('link', { name: /Supabase PostgREST/ })).toHaveAttribute(
       'href',
       'https://docs.powersync.com/handling-writes/write-path/supabase-postgrest'
+    );
+    expect(within(setupStep).getByRole('link', { name: /Row Level Security/ })).toHaveAttribute(
+      'href',
+      'https://supabase.com/docs/guides/database/postgres/row-level-security'
+    );
+    expect(step('Connect Your Client')).toHaveTextContent(
+      /Supabase connector’s uploadData\(\) writes queued mutations/
     );
   });
 
@@ -96,8 +105,12 @@ describe('Write Path guide', () => {
     expect(backendRadio('Supabase Edge Function')).toBeChecked();
     expect(supabaseChoice(), 'Supabase stays picked').toBeChecked();
     expect(
-      within(step('Build Your Backend')).getByRole('link', { name: /Supabase Edge Function/ })
+      within(step('Deploy the Edge Function')).getByRole('link', { name: /Supabase Edge Function/ })
     ).toBeInTheDocument();
+    expect(
+      within(step('Deploy the Edge Function')).getByRole('link', { name: /Row Level Security/ })
+    ).toBeInTheDocument();
+    expect(step('Connect Your Client')).toHaveTextContent(/uploads queued mutations to your Edge Function/);
   });
 
   it('shows each Supabase route’s badge and trade-off', async () => {
@@ -126,7 +139,7 @@ describe('Write Path guide', () => {
     expect(connector).not.toHaveTextContent(PLACEHOLDER);
     expect(connector).not.toHaveTextContent('supabase-js');
     expect(
-      within(step('Build Your Backend')).getByRole('link', { name: /Reference Write Implementation/ })
+      within(step('Deploy the Reference API')).getByRole('link', { name: /Reference Write Implementation/ })
     ).toBeInTheDocument();
     expect(within(step('Connect Your Client')).getByRole('link', { name: /Client-Side Integration/ })).toHaveAttribute(
       'href',
@@ -144,6 +157,7 @@ describe('Write Path guide', () => {
     };
 
     expect(diagram(), 'PostgREST has no diagram of its own').toHaveAccessibleName(/^The Write Path:/);
+    expect(screen.getByText(/^The Write Path, from your app’s local database/)).toBeInTheDocument();
 
     await user.click(backendRadio('Supabase Edge Function'));
     expect(diagram()).toHaveAccessibleName(/Supabase Edge Function/);
@@ -155,6 +169,7 @@ describe('Write Path guide', () => {
     await user.click(backendRadio('Existing API'));
     expect(diagram(), 'back to the general Write Path').toHaveAccessibleName(/^The Write Path:/);
     expect(screen.queryByText(/The Write Path with the/)).toBeNull();
+    expect(screen.getByText(/^The Write Path, from your app’s local database/)).toBeInTheDocument();
   });
 
   it('shows the Supabase connector and the PowerSync URL to configure for PostgREST', async () => {
@@ -188,6 +203,15 @@ describe('Write Path guide', () => {
     expect(
       within(step('Connect Your Client')).getByRole('link', { name: /Client-Side Integration/ })
     ).toBeInTheDocument();
+    const setupStep = step('Use Your Existing API');
+    expect(setupStep.querySelector('[data-slot=card-content]'), 'nothing to set up, so only the header').toBeNull();
+    expect(within(setupStep).getByRole('link', { name: /What Your API Must Do/ })).toHaveAttribute(
+      'href',
+      'https://docs.powersync.com/handling-writes/write-path/existing-api#what-your-api-must-do'
+    );
+    expect(step('Connect Your Client')).toHaveTextContent(
+      /Write an uploadData\(\) function that uploads queued mutations/
+    );
     expect(onPrompt).toHaveBeenCalledWith(expect.objectContaining({ prompt: expect.stringContaining('uploadData') }));
     expect(screen.queryByTestId(/^file-/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'App Language' }), 'the prompt works in any language').toBeNull();
@@ -199,7 +223,7 @@ describe('Write Path guide', () => {
 
     await user.click(backendRadio('Own Stack'));
 
-    expect(within(step('Build Your Backend')).getByTestId('prompt-build-your-own-backend')).toBeInTheDocument();
+    expect(within(step('Build Your Write API')).getByTestId('prompt-build-your-own-backend')).toBeInTheDocument();
   });
 
   it('opens on the language Client SDK Setup remembered for the instance', async () => {

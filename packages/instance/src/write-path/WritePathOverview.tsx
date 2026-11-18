@@ -16,7 +16,7 @@ import { writePathOverviewDiagram } from './write-path-diagrams';
 
 const OVERVIEW_DIAGRAM = {
   src: writePathOverviewDiagram,
-  alt: 'The Write Path: your app writes locally, the SDK uploads the changes to your backend, your backend applies them to your database, and PowerSync syncs the result back.'
+  alt: 'The Write Path: your app writes locally, and the SDK queues each mutation and calls your uploadData() function, which sends it to your backend. Your backend applies it to your source database, and PowerSync syncs the result back.'
 };
 
 interface WritePathOverviewProps {
@@ -29,7 +29,7 @@ export function WritePathOverview({ writeBackend }: WritePathOverviewProps) {
 
   return (
     <>
-      <section aria-labelledby="write-path-overview-title" className="flex max-w-3xl flex-col gap-3">
+      <section aria-labelledby="write-path-overview-title" className="flex flex-col gap-3">
         <h2 id="write-path-overview-title" className="text-base font-medium">
           How the Write Path Works
         </h2>
@@ -67,9 +67,11 @@ export function WritePathOverview({ writeBackend }: WritePathOverviewProps) {
       <figure className="flex max-w-4xl flex-col gap-2">
         {/* Every diagram is preloaded and the same size, so switching swaps the image in place. */}
         <WritePathDiagram src={diagram.src} alt={diagram.alt} fetchPriority="high" />
-        {/* Always rendered, a line tall even when empty, so a caption appearing never pushes the cards below it out from under the pointer. */}
+        {/* One line either way, so swapping the caption never pushes the cards below it out from under the pointer. */}
         <figcaption className="min-h-5 text-sm text-muted-foreground">
-          {backend?.diagram && `The Write Path with the ${backend.label}.`}
+          {backend?.diagram
+            ? `The Write Path with the ${backend.label}.`
+            : 'The Write Path, from your app’s local database to your source database and back.'}
         </figcaption>
       </figure>
     </>

@@ -31,7 +31,12 @@ import {
 } from '../client-sdk-setup/client-sdk-languages';
 import { StepNumber } from './StepNumber';
 import { WritePathConnector } from './WritePathConnector';
-import { getWriteBackendConfig, resolveWritePathConnector, type WriteBackend } from './write-backends';
+import {
+  getWriteBackendConfig,
+  resolveWritePathConnector,
+  type WriteBackend,
+  type WriteBackendSetupStep
+} from './write-backends';
 
 export interface WritePathPrompt {
   id: 'build-your-own-backend' | 'existing-api';
@@ -74,24 +79,24 @@ export function WritePathSteps({
     // At least a screen tall, so the page never gets shorter than where it is scrolled to. Switching
     // to a Write Backend with less to show would otherwise pull the page up under the pointer.
     <div className="flex min-h-svh flex-col gap-4">
-      <StepCard
-        number={1}
-        title="Build Your Backend"
-        description="Accept uploaded changes and apply them to your database.">
-        {backend ? (
-          <>
-            <DocsLink href={backend.docsUrl}>{backend.docsLabel}</DocsLink>
-            {backend.hasBackendPrompt && renderPrompt(BUILD_YOUR_OWN_BACKEND)}
-          </>
-        ) : (
+      {backend ? (
+        <SetupStep setupStep={backend.setupStep} renderPrompt={renderPrompt} />
+      ) : (
+        <StepCard
+          number={1}
+          title="Set Up Your Write API"
+          description="Accept uploaded mutations and apply them to your source database.">
           <ChooseHint>Choose a Write Backend above.</ChooseHint>
-        )}
-      </StepCard>
+        </StepCard>
+      )}
 
       <StepCard
         number={2}
         title="Connect Your Client"
-        description="Upload the changes your app makes locally to your backend.">
+        description={
+          backend?.clientStepDescription ??
+          'Write the uploadData() function the SDK calls to upload queued mutations to your write API.'
+        }>
         <ClientStep
           writeBackend={writeBackend}
           language={language}
@@ -101,6 +106,42 @@ export function WritePathSteps({
         />
       </StepCard>
     </div>
+  );
+}
+
+interface SetupStepProps {
+  setupStep: WriteBackendSetupStep;
+  renderPrompt: (prompt: WritePathPrompt) => ReactNode;
+}
+
+function SetupStep({ setupStep, renderPrompt }: SetupStepProps) {
+  const links = setupStep.links.map((link) => (
+    <DocsLink key={link.href} href={link.href}>
+      {link.label}
+    </DocsLink>
+  ));
+
+  // A backend that already accepts uploads has nothing to set up: the header carries the links, and
+  // the step stays only so Step 2 keeps the number the intro gives it.
+  if (setupStep.isBackendReady) {
+    return (
+      <StepCard
+        number={1}
+        title={setupStep.title}
+        description={
+          <>
+            {setupStep.description} {links}
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <StepCard number={1} title={setupStep.title} description={setupStep.description}>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">{links}</div>
+      {setupStep.hasBackendPrompt && renderPrompt(BUILD_YOUR_OWN_BACKEND)}
+    </StepCard>
   );
 }
 
@@ -195,8 +236,9 @@ function AppLanguageSelect({ language, onLanguageChange }: AppLanguageSelectProp
 interface StepCardProps {
   number: number;
   title: string;
-  description: string;
-  children: ReactNode;
+  description: ReactNode;
+  /** Leave out for a step with nothing to do: the card is then only its header */
+  children?: ReactNode;
 }
 
 function StepCard({ number, title, description, children }: StepCardProps) {
@@ -209,12 +251,16 @@ function StepCard({ number, title, description, children }: StepCardProps) {
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">{children}</CardContent>
+      {children && <CardContent className="flex flex-col gap-4">{children}</CardContent>}
     </Card>
   );
 }
 
-function ChooseHint({ children }: { children: ReactNode }) {
+interface ChooseHintProps {
+  children: ReactNode;
+}
+
+function ChooseHint({ children }: ChooseHintProps) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 

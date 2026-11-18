@@ -11,6 +11,11 @@ const WRITE_PATH_DOCS_BASE_URL = 'https://docs.powersync.com/handling-writes/wri
 
 export const WRITE_PATH_OVERVIEW_DOCS_URL = `${WRITE_PATH_DOCS_BASE_URL}/overview`;
 
+const SUPABASE_RLS_DOCS_LINK: WriteBackendLink = {
+  label: 'Row Level Security',
+  href: 'https://supabase.com/docs/guides/database/postgres/row-level-security'
+};
+
 export const WRITE_BACKENDS = [
   'supabase-postgrest',
   'supabase-edge-function',
@@ -38,6 +43,25 @@ export interface WriteBackendDiagram {
   alt: string;
 }
 
+export interface WriteBackendLink {
+  label: string;
+  href: string;
+}
+
+/** Step 1: what the person does on the backend for this Write Backend */
+export interface WriteBackendSetupStep {
+  title: string;
+  description: string;
+  links: readonly WriteBackendLink[];
+  /**
+   * The backend already accepts uploads, so Step 1 has nothing to do and collapses to its header.
+   * It stays on the page so the steps keep the intro's numbering.
+   */
+  isBackendReady?: boolean;
+  /** Step 1 shows a prompt that builds the backend */
+  hasBackendPrompt?: boolean;
+}
+
 export interface WriteBackendConfig {
   key: WriteBackend;
   group: WriteBackendGroup;
@@ -47,11 +71,9 @@ export interface WriteBackendConfig {
   badge?: string;
   /** A trade-off shown on the card at all times, so selecting never changes its height */
   note?: WriteBackendNote;
-  /** The docs page for building this backend */
-  docsUrl: string;
-  docsLabel: string;
-  /** Step 1 shows a prompt that builds the backend instead of only the docs link */
-  hasBackendPrompt: boolean;
+  setupStep: WriteBackendSetupStep;
+  /** Step 2's description: what the code it shows uploads changes with */
+  clientStepDescription: string;
   /** The page's diagram switches to this backend's Write Path, when the docs draw one */
   diagram?: WriteBackendDiagram;
   connector: WriteBackendConnector;
@@ -65,9 +87,16 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     description: 'Write straight to Supabase tables with the Supabase client, secured by row level security.',
     badge: 'Most Common',
     note: { text: 'Transactions aren’t atomic.', tone: 'muted' },
-    docsUrl: `${WRITE_PATH_DOCS_BASE_URL}/supabase-postgrest`,
-    docsLabel: 'Supabase PostgREST',
-    hasBackendPrompt: false,
+    setupStep: {
+      title: 'Use Supabase as Your Write API',
+      description:
+        'Supabase’s PostgREST API applies your uploads directly, so there’s nothing to deploy. Your row level security policies must allow the writes your app makes.',
+      links: [
+        { label: 'Supabase PostgREST', href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-postgrest` },
+        SUPABASE_RLS_DOCS_LINK
+      ]
+    },
+    clientStepDescription: 'The Supabase connector’s uploadData() writes queued mutations to your Supabase tables.',
     connector: 'supabase'
   },
   {
@@ -77,9 +106,16 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     description: 'Run the reference write API as a Supabase Edge Function.',
     badge: 'New',
     note: { text: 'Applies each transaction atomically.', tone: 'success' },
-    docsUrl: `${WRITE_PATH_DOCS_BASE_URL}/supabase-edge-function`,
-    docsLabel: 'Supabase Edge Function',
-    hasBackendPrompt: false,
+    setupStep: {
+      title: 'Deploy the Edge Function',
+      description:
+        'Deploy the reference write API to your Supabase project. It applies each uploaded transaction atomically, as the signed-in user.',
+      links: [
+        { label: 'Supabase Edge Function', href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-edge-function` },
+        SUPABASE_RLS_DOCS_LINK
+      ]
+    },
+    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your Edge Function.',
     diagram: {
       src: supabaseEdgeFunctionDiagram,
       alt: 'Your app uploads changes to the reference write API, running as a Supabase Edge Function as the signed-in user. It applies each transaction to Postgres atomically, with row level security, and PowerSync syncs the result back.'
@@ -91,9 +127,15 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     group: 'own-backend',
     label: 'Existing API',
     description: 'Upload changes to an API your backend already has.',
-    docsUrl: `${WRITE_PATH_DOCS_BASE_URL}/existing-api`,
-    docsLabel: 'Use Your Existing API',
-    hasBackendPrompt: false,
+    setupStep: {
+      title: 'Use Your Existing API',
+      description: 'Your API needs to accept uploaded mutations and apply them to your source database.',
+      links: [
+        { label: 'What Your API Must Do', href: `${WRITE_PATH_DOCS_BASE_URL}/existing-api#what-your-api-must-do` }
+      ],
+      isBackendReady: true
+    },
+    clientStepDescription: 'Write an uploadData() function that uploads queued mutations to your API.',
     connector: 'none'
   },
   {
@@ -101,9 +143,14 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     group: 'own-backend',
     label: 'Reference API',
     description: 'Deploy the PowerSync reference write API in front of your database.',
-    docsUrl: `${WRITE_PATH_DOCS_BASE_URL}/reference-write-implementation`,
-    docsLabel: 'Reference Write Implementation',
-    hasBackendPrompt: false,
+    setupStep: {
+      title: 'Deploy the Reference API',
+      description: 'Run PowerSync’s open-source write API in front of your source database.',
+      links: [
+        { label: 'Reference Write Implementation', href: `${WRITE_PATH_DOCS_BASE_URL}/reference-write-implementation` }
+      ]
+    },
+    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write API.',
     diagram: {
       src: referenceWriteImplementationDiagram,
       alt: 'Your app uploads changes through the reference connector to the reference write API, a Node.js server that verifies the token and applies each transaction to your source database atomically. PowerSync syncs the result back.'
@@ -115,9 +162,14 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     group: 'own-backend',
     label: 'Own Stack',
     description: 'Build a new write API in your own stack that the reference connector can call.',
-    docsUrl: `${WRITE_PATH_DOCS_BASE_URL}/build-your-own-write-api`,
-    docsLabel: 'Build Your Own Write API',
-    hasBackendPrompt: true,
+    setupStep: {
+      title: 'Build Your Write API',
+      description:
+        'Build a write API in your own stack that follows the reference API contract, so the reference connector can call it.',
+      links: [{ label: 'Build Your Own Write API', href: `${WRITE_PATH_DOCS_BASE_URL}/build-your-own-write-api` }],
+      hasBackendPrompt: true
+    },
+    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write API.',
     connector: 'generic'
   }
 ];

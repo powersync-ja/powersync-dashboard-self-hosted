@@ -3,6 +3,10 @@
  * @module write-path/StepNumber
  */
 
+interface StepNumberProps {
+  number: number;
+}
+
 /**
  * The intro lists the two parts with the same badges the step cards carry, so 1 and 2 read as one
  * thread. Dashed and hatched like the "up to you" parts of the Write Path diagram: each badge marks
@@ -12,7 +16,7 @@
  * tokens mixed and darkened 20%, since amber alone is too light on white; the dark theme keeps
  * plain warning, which reads well on the dark surface.
  */
-export function StepNumber({ number }: { number: number }) {
+export function StepNumber({ number }: StepNumberProps) {
   return (
     <span
       aria-hidden="true"

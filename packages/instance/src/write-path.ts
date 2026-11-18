@@ -7,12 +7,7 @@
  */
 
 export { useWritePathSelection } from './write-path/useWritePathSelection';
-export { WriteBackendSelector, type WriteBackendSelectorProps } from './write-path/WriteBackendSelector';
+export { WriteBackendSelector } from './write-path/WriteBackendSelector';
 export { WritePathOverview } from './write-path/WritePathOverview';
-export { WritePathSteps, type WritePathPrompt, type WritePathStepsProps } from './write-path/WritePathSteps';
-export {
-  CHOOSING_WRITE_BACKEND_DOCS_URL,
-  WRITE_BACKEND_CONFIGS,
-  WRITE_PATH_OVERVIEW_DOCS_URL,
-  type WriteBackend
-} from './write-path/write-backends';
+export { WritePathSteps, type WritePathPrompt } from './write-path/WritePathSteps';
+export { WRITE_PATH_OVERVIEW_DOCS_URL, type WriteBackend } from './write-path/write-backends';

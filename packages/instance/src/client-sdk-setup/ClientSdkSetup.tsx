@@ -165,7 +165,7 @@ export function ClientSdkSetup({
         <ClientSdkSetupFilesViewer
           files={files}
           defaultFileId={clientSchema.status === 'ready' ? 'schema' : 'connector'}
-          shouldFillHeight={shouldFillHeight}
+          height={shouldFillHeight ? 'fill' : 'content'}
         />
       )}
       {isLoadingFirstFile && <ClientSdkSetupFilesViewerSkeleton shouldFillHeight={shouldFillHeight} />}

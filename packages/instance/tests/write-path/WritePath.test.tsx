@@ -1,10 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createInMemoryInstanceData } from '../../src/testing';
 import { useInstanceData } from '../../src/instance-data/InstanceDataProvider';
 import { useWritePathSelection } from '../../src/write-path/useWritePathSelection';
 import { WriteBackendSelector } from '../../src/write-path/WriteBackendSelector';
+import { WritePathOverview } from '../../src/write-path/WritePathOverview';
 import { type WritePathPrompt, WritePathSteps } from '../../src/write-path/WritePathSteps';
 import { renderWithInstanceData } from '../lib/render';
 
@@ -24,6 +25,7 @@ function WritePathHarness({ onPrompt }: { onPrompt?: (prompt: WritePathPrompt) =
   const { writeBackend, language, selectWriteBackend, selectLanguage } = useWritePathSelection();
   return (
     <>
+      <WritePathOverview writeBackend={writeBackend} />
       <WriteBackendSelector writeBackend={writeBackend} onWriteBackendChange={selectWriteBackend} />
       <WritePathSteps
         writeBackend={writeBackend}
@@ -56,13 +58,6 @@ const chooseLanguage = async (user: ReturnType<typeof userEvent.setup>, label: s
 };
 
 describe('Write Path guide', () => {
-  beforeEach(() => {
-    // Radix Select scrolls to and captures the pointer on its items, which jsdom doesn't implement.
-    window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    window.HTMLElement.prototype.hasPointerCapture = vi.fn();
-    window.HTMLElement.prototype.releasePointerCapture = vi.fn();
-  });
-
   it('asks for a Write Backend before showing either step', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
@@ -76,7 +71,7 @@ describe('Write Path guide', () => {
 
     const choices = within(screen.getByRole('radiogroup', { name: 'Write Backend' })).getAllByRole('radio');
     expect(choices).toHaveLength(4);
-    expect(screen.queryByRole('radiogroup', { name: 'Supabase Route' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Supabase Write Backend' })).toBeNull();
   });
 
   it('starts an instance that uses Supabase auth on Supabase PostgREST', () => {
@@ -124,10 +119,7 @@ describe('Write Path guide', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
     await user.click(backendRadio('Reference API'));
-    expect(
-      within(step('Connect Your Client')).getByText('Choose your app language to see its connector.')
-    ).toBeInTheDocument();
-    await chooseLanguage(user, 'TypeScript');
+    expect(languageSelect(), 'TypeScript, as Client SDK Setup starts').toHaveTextContent('TypeScript');
 
     const connector = await screen.findByTestId('file-PowerSyncConnector.ts');
     expect(connector).toHaveTextContent(CLIENT_URL);
@@ -136,6 +128,33 @@ describe('Write Path guide', () => {
     expect(
       within(step('Build Your Backend')).getByRole('link', { name: /Reference Write Implementation/ })
     ).toBeInTheDocument();
+    expect(within(step('Connect Your Client')).getByRole('link', { name: /Client-Side Integration/ })).toHaveAttribute(
+      'href',
+      'https://docs.powersync.com/configuration/app-backend/client-side-integration'
+    );
+  });
+
+  it('keeps one diagram, switching it to the chosen Write Backend’s when the docs draw one', async () => {
+    const user = userEvent.setup();
+    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+    const diagram = () => {
+      const images = screen.getAllByRole('img');
+      expect(images, 'the page has one diagram').toHaveLength(1);
+      return images[0];
+    };
+
+    expect(diagram(), 'PostgREST has no diagram of its own').toHaveAccessibleName(/^The Write Path:/);
+
+    await user.click(backendRadio('Supabase Edge Function'));
+    expect(diagram()).toHaveAccessibleName(/Supabase Edge Function/);
+    expect(screen.getByText('The Write Path with the Supabase Edge Function.')).toBeInTheDocument();
+
+    await user.click(backendRadio('Reference API'));
+    expect(diagram()).toHaveAccessibleName(/reference write API, a Node\.js server/);
+
+    await user.click(backendRadio('Existing API'));
+    expect(diagram(), 'back to the general Write Path').toHaveAccessibleName(/^The Write Path:/);
+    expect(screen.queryByText(/The Write Path with the/)).toBeNull();
   });
 
   it('shows the Supabase connector and the PowerSync URL to configure for PostgREST', async () => {
@@ -166,6 +185,9 @@ describe('Write Path guide', () => {
     await user.click(backendRadio('Existing API'));
 
     expect(within(step('Connect Your Client')).getByTestId('prompt-existing-api')).toBeInTheDocument();
+    expect(
+      within(step('Connect Your Client')).getByRole('link', { name: /Client-Side Integration/ })
+    ).toBeInTheDocument();
     expect(onPrompt).toHaveBeenCalledWith(expect.objectContaining({ prompt: expect.stringContaining('uploadData') }));
     expect(screen.queryByTestId(/^file-/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'App Language' }), 'the prompt works in any language').toBeNull();
@@ -189,6 +211,15 @@ describe('Write Path guide', () => {
     expect(languageSelect()).toHaveTextContent('Dart');
   });
 
+  it('does not remember the default language until one is picked', () => {
+    renderWithInstanceData(<WritePathHarness />, {
+      instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
+    });
+
+    expect(languageSelect()).toHaveTextContent('TypeScript');
+    expect(localStorage.getItem('powersync-dashboard:client-sdk-language:instance_1')).toBeNull();
+  });
+
   it('remembers the language picked here for Client SDK Setup', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, {
@@ -198,6 +229,38 @@ describe('Write Path guide', () => {
     await chooseLanguage(user, 'Kotlin');
 
     expect(localStorage.getItem('powersync-dashboard:client-sdk-language:instance_1')).toBe('kotlin');
+  });
+
+  it('remembers the Write Backend picked for the instance', async () => {
+    const user = userEvent.setup();
+    const first = renderWithInstanceData(<WritePathHarness />, {
+      instanceData: instance({ instanceId: 'instance_1' })
+    });
+    await user.click(backendRadio('Own Stack'));
+    first.unmount();
+
+    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ instanceId: 'instance_1' }) });
+
+    expect(backendRadio('Own Stack')).toBeChecked();
+  });
+
+  it('prefers the remembered Write Backend over the Supabase auth default', () => {
+    localStorage.setItem('powersync-dashboard:write-backend:instance_1', 'reference-api');
+    renderWithInstanceData(<WritePathHarness />, {
+      instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
+    });
+
+    expect(backendRadio('Reference API')).toBeChecked();
+    expect(supabaseChoice()).not.toBeChecked();
+  });
+
+  it('ignores a remembered Write Backend that no longer exists', () => {
+    localStorage.setItem('powersync-dashboard:write-backend:instance_1', 'write-route');
+    renderWithInstanceData(<WritePathHarness />, {
+      instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
+    });
+
+    expect(backendRadio('Supabase PostgREST')).toBeChecked();
   });
 
   it('resets the Write Backend when the instance changes', async () => {

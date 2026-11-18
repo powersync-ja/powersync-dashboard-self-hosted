@@ -3,22 +3,27 @@ import { MonacoCodeViewer } from '@powersync-dashboard/ui/monaco';
 import { useState } from 'react';
 import type { ClientSdkSetupFile } from './client-sdk-setup-files';
 
+/**
+ * How tall the viewer is:
+ * - `content` sizes to the code, up to a cap.
+ * - `fixed` is always the capped height, however short the code, so switching files never resizes the page.
+ * - `fill` stretches to the height the parent leaves, like a page's editor.
+ */
+export type ClientSdkSetupFilesViewerHeight = 'content' | 'fixed' | 'fill';
+
 interface ClientSdkSetupFilesViewerProps {
   files: ClientSdkSetupFile[];
   defaultFileId?: ClientSdkSetupFile['id'];
-  /** Stretch to the height the parent leaves, like a page's editor, instead of sizing to the code */
-  shouldFillHeight?: boolean;
-  /** Always the full height, however short the code, so switching files never resizes the page */
-  isFixedHeight?: boolean;
+  height?: ClientSdkSetupFilesViewerHeight;
 }
 
 /** The setup files as tabs, each with a copy button. */
 export function ClientSdkSetupFilesViewer({
   files,
   defaultFileId,
-  shouldFillHeight = false,
-  isFixedHeight = false
+  height = 'content'
 }: ClientSdkSetupFilesViewerProps) {
+  const shouldFillHeight = height === 'fill';
   const initialFileId = defaultFileId && files.some((file) => file.id === defaultFileId) ? defaultFileId : files[0]?.id;
 
   const [selectedFileId, setSelectedFileId] = useState<string | undefined>(initialFileId);
@@ -49,7 +54,15 @@ export function ClientSdkSetupFilesViewer({
         </div>
 
         {files.map((file) => (
-          <TabsContent key={file.id} value={file.id} className={cn('mt-0', shouldFillHeight && 'relative min-h-80')}>
+          <TabsContent
+            key={file.id}
+            value={file.id}
+            className={cn(
+              'mt-0',
+              shouldFillHeight && 'relative min-h-80',
+              // Holds the viewer's height while Monaco loads, matching the skeleton, so it never grows on mount.
+              height === 'fixed' && 'h-[min(400px,calc(100svh-26rem))]'
+            )}>
             {shouldFillHeight ? (
               // Positioned out of the flow so the code never stretches the page; the tab takes its height from the layout.
               <MonacoCodeViewer
@@ -68,7 +81,7 @@ export function ClientSdkSetupFilesViewer({
                 language={file.language}
                 filename={file.filename}
                 maxHeight={400}
-                minHeight={isFixedHeight ? 400 : 180}
+                minHeight={height === 'fixed' ? 400 : 180}
               />
             )}
           </TabsContent>

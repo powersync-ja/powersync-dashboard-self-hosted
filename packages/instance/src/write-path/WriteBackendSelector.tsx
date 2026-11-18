@@ -49,7 +49,7 @@ export function WriteBackendSelector({ writeBackend, onWriteBackendChange }: Wri
     }
   };
 
-  const handleSupabaseRouteChange = (value: string) => {
+  const handleSupabaseBackendChange = (value: string) => {
     if (isWriteBackend(value)) {
       onWriteBackendChange(value);
     }
@@ -58,9 +58,10 @@ export function WriteBackendSelector({ writeBackend, onWriteBackendChange }: Wri
   return (
     // gap-3 is the spacing FieldSet gives a direct radio group; the wrapper below hides that group from it.
     <FieldSet className="gap-3">
-      <FieldLegend variant="label">Write Backend</FieldLegend>
+      <FieldLegend>Choose Your Setup</FieldLegend>
       <FieldDescription>
-        How your backend will accept uploaded changes and apply them to your database.
+        Pick the option that matches your backend. Each option covers both parts: step 1 sets up your write API, and
+        step 2 connects your app to it.
       </FieldDescription>
       {/*
         One wrapper for the choices and the Supabase routes, so the fieldset always has the same three
@@ -86,11 +87,11 @@ export function WriteBackendSelector({ writeBackend, onWriteBackendChange }: Wri
 
         {isSupabaseChosen && (
           <div className="flex flex-col gap-2 rounded-md border bg-muted/40 p-3">
-            <span className="text-sm font-medium">Supabase Route</span>
+            <span className="text-sm font-medium">Supabase Write Backend</span>
             <RadioGroup
-              aria-label="Supabase Route"
+              aria-label="Supabase Write Backend"
               value={writeBackend ?? ''}
-              onValueChange={handleSupabaseRouteChange}
+              onValueChange={handleSupabaseBackendChange}
               className="grid gap-3 md:grid-cols-2">
               {SUPABASE_BACKENDS.map((backend) => (
                 <BackendCard key={backend.key} backend={backend} />
@@ -138,7 +139,11 @@ interface ChoiceCardProps {
 function ChoiceCard({ value, icon, title, description, badge, note }: ChoiceCardProps) {
   const id = `write-backend-${value}`;
   return (
-    <FieldLabel htmlFor={id}>
+    // Raised like the page's other cards so a choice stands off the background; hover tints only the
+    // unchosen ones, so the chosen card keeps its primary tint.
+    <FieldLabel
+      htmlFor={id}
+      className="bg-card shadow-sm transition-colors [&:not(:has([data-state=checked]))]:hover:bg-muted/50">
       <Field orientation="horizontal">
         <FieldContent>
           <FieldTitle>

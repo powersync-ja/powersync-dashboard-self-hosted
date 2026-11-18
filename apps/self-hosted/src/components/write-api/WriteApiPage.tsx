@@ -20,7 +20,7 @@ export function WriteApiPage() {
   return (
     <PageLayout
       title="Write API"
-      description="PowerSync queues your app's local writes and uploads them to your backend, which applies them to your database."
+      description="Set up how your app's local mutations reach your source database."
       docsUrl={WRITE_PATH_OVERVIEW_DOCS_URL}>
       {!connectionUrls.client && (
         <Alert>
@@ -33,7 +33,7 @@ export function WriteApiPage() {
         </Alert>
       )}
 
-      <WritePathOverview />
+      <WritePathOverview writeBackend={writeBackend} />
 
       <WriteBackendSelector writeBackend={writeBackend} onWriteBackendChange={selectWriteBackend} />
 

@@ -3,13 +3,13 @@
  * @module write-path/write-backends
  */
 
-import type { ConnectorSnippetId } from '../client-sdk-setup/data/connector-snippets';
 import type { ClientSdkLanguageConfig } from '../client-sdk-setup/client-sdk-languages';
+import type { ConnectorSnippetId } from '../client-sdk-setup/data/connector-snippets';
+import { referenceWriteImplementationDiagram, supabaseEdgeFunctionDiagram } from './write-path-diagrams';
 
 const WRITE_PATH_DOCS_BASE_URL = 'https://docs.powersync.com/handling-writes/write-path';
 
 export const WRITE_PATH_OVERVIEW_DOCS_URL = `${WRITE_PATH_DOCS_BASE_URL}/overview`;
-export const CHOOSING_WRITE_BACKEND_DOCS_URL = `${WRITE_PATH_DOCS_BASE_URL}/choosing-your-implementation`;
 
 export const WRITE_BACKENDS = [
   'supabase-postgrest',
@@ -33,6 +33,11 @@ export interface WriteBackendNote {
   tone: 'success' | 'muted';
 }
 
+export interface WriteBackendDiagram {
+  src: string;
+  alt: string;
+}
+
 export interface WriteBackendConfig {
   key: WriteBackend;
   group: WriteBackendGroup;
@@ -47,6 +52,8 @@ export interface WriteBackendConfig {
   docsLabel: string;
   /** Step 1 shows a prompt that builds the backend instead of only the docs link */
   hasBackendPrompt: boolean;
+  /** The page's diagram switches to this backend's Write Path, when the docs draw one */
+  diagram?: WriteBackendDiagram;
   connector: WriteBackendConnector;
 }
 
@@ -73,6 +80,10 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     docsUrl: `${WRITE_PATH_DOCS_BASE_URL}/supabase-edge-function`,
     docsLabel: 'Supabase Edge Function',
     hasBackendPrompt: false,
+    diagram: {
+      src: supabaseEdgeFunctionDiagram,
+      alt: 'Your app uploads changes to the reference write API, running as a Supabase Edge Function as the signed-in user. It applies each transaction to Postgres atomically, with row level security, and PowerSync syncs the result back.'
+    },
     connector: 'generic'
   },
   {
@@ -93,6 +104,10 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     docsUrl: `${WRITE_PATH_DOCS_BASE_URL}/reference-write-implementation`,
     docsLabel: 'Reference Write Implementation',
     hasBackendPrompt: false,
+    diagram: {
+      src: referenceWriteImplementationDiagram,
+      alt: 'Your app uploads changes through the reference connector to the reference write API, a Node.js server that verifies the token and applies each transaction to your source database atomically. PowerSync syncs the result back.'
+    },
     connector: 'generic'
   },
   {
@@ -112,28 +127,31 @@ export function isWriteBackend(value: unknown): value is WriteBackend {
 }
 
 export function getWriteBackendConfig(backend: WriteBackend): WriteBackendConfig {
-  return WRITE_BACKEND_CONFIGS.find((config) => config.key === backend) ?? WRITE_BACKEND_CONFIGS[0]!;
+  const config = WRITE_BACKEND_CONFIGS.find((candidate) => candidate.key === backend);
+  if (!config) {
+    throw new Error(`No Write Backend config for ${backend}`);
+  }
+  return config;
 }
 
-export type WritePathConnectorChoice =
-  | { kind: 'none' }
-  | { kind: 'snippet'; snippetId: ConnectorSnippetId; isSupabaseFallback: boolean };
+export interface WritePathConnectorChoice {
+  snippetId: ConnectorSnippetId;
+  isSupabaseFallback: boolean;
+}
 
 /**
- * The connector to show for a Write Backend and SDK. An SDK without a Supabase connector gets the
- * generic one, flagged so the page can say why.
+ * The connector snippet to show for a Write Backend's connector and an SDK. An SDK without a
+ * Supabase connector gets the generic one, flagged so the page can say why. A Write Backend whose
+ * connector is `none` has no snippet; the page shows a prompt instead.
  */
 export function resolveWritePathConnector(
-  backend: WriteBackendConfig,
+  connector: Exclude<WriteBackendConnector, 'none'>,
   language: ClientSdkLanguageConfig
 ): WritePathConnectorChoice {
-  if (backend.connector === 'none') {
-    return { kind: 'none' };
-  }
-  if (backend.connector === 'supabase') {
+  if (connector === 'supabase') {
     return language.supabaseSnippet
-      ? { kind: 'snippet', snippetId: language.supabaseSnippet, isSupabaseFallback: false }
-      : { kind: 'snippet', snippetId: language.genericSnippet, isSupabaseFallback: true };
+      ? { snippetId: language.supabaseSnippet, isSupabaseFallback: false }
+      : { snippetId: language.genericSnippet, isSupabaseFallback: true };
   }
-  return { kind: 'snippet', snippetId: language.genericSnippet, isSupabaseFallback: false };
+  return { snippetId: language.genericSnippet, isSupabaseFallback: false };
 }

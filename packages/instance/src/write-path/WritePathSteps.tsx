@@ -23,11 +23,13 @@ import existingApiPrompt from '@powersync/docs-content/prompts/existing-api';
 import { ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
+  BACKEND_CONNECTOR_DOCS_URL,
   CLIENT_SDK_LANGUAGE_CONFIGS,
   type ClientSdkLanguage,
   getClientSdkLanguageConfig,
   isClientSdkLanguage
 } from '../client-sdk-setup/client-sdk-languages';
+import { StepNumber } from './StepNumber';
 import { WritePathConnector } from './WritePathConnector';
 import { getWriteBackendConfig, resolveWritePathConnector, type WriteBackend } from './write-backends';
 
@@ -39,7 +41,7 @@ export interface WritePathPrompt {
 
 export interface WritePathStepsProps {
   writeBackend: WriteBackend | undefined;
-  language: ClientSdkLanguage | undefined;
+  language: ClientSdkLanguage;
   onLanguageChange: (language: ClientSdkLanguage) => void;
   /** The client URL the PowerSync connector syncs from; empty when the app doesn't know it */
   clientUrl: string;
@@ -69,7 +71,9 @@ export function WritePathSteps({
   const backend = writeBackend ? getWriteBackendConfig(writeBackend) : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
+    // At least a screen tall, so the page never gets shorter than where it is scrolled to. Switching
+    // to a Write Backend with less to show would otherwise pull the page up under the pointer.
+    <div className="flex min-h-svh flex-col gap-4">
       <StepCard
         number={1}
         title="Build Your Backend"
@@ -89,7 +93,7 @@ export function WritePathSteps({
         title="Connect Your Client"
         description="Upload the changes your app makes locally to your backend.">
         <ClientStep
-          backendKey={writeBackend}
+          writeBackend={writeBackend}
           language={language}
           onLanguageChange={onLanguageChange}
           clientUrl={clientUrl}
@@ -101,45 +105,42 @@ export function WritePathSteps({
 }
 
 interface ClientStepProps {
-  backendKey: WriteBackend | undefined;
-  language: ClientSdkLanguage | undefined;
+  writeBackend: WriteBackend | undefined;
+  language: ClientSdkLanguage;
   onLanguageChange: (language: ClientSdkLanguage) => void;
   clientUrl: string;
   renderPrompt: (prompt: WritePathPrompt) => ReactNode;
 }
 
-function ClientStep({ backendKey, language, onLanguageChange, clientUrl, renderPrompt }: ClientStepProps) {
-  if (!backendKey) {
+function ClientStep({ writeBackend, language, onLanguageChange, clientUrl, renderPrompt }: ClientStepProps) {
+  if (!writeBackend) {
     return <ChooseHint>Choose a Write Backend above.</ChooseHint>;
   }
-  const backend = getWriteBackendConfig(backendKey);
+  const backend = getWriteBackendConfig(writeBackend);
+  // The Write Path docs cover the backend; this page covers the client side: the connector and when
+  // the SDK calls uploadData().
+  const connectorDocsLink = <DocsLink href={BACKEND_CONNECTOR_DOCS_URL}>Client-Side Integration</DocsLink>;
   if (backend.connector === 'none') {
-    return renderPrompt(EXISTING_API);
-  }
-  // Only a connector depends on the language, so the select leads the step that shows one, labelled
-  // and left-aligned like Client SDK Setup's.
-  const languageSelect = <AppLanguageSelect language={language} onLanguageChange={onLanguageChange} />;
-  if (!language) {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        {languageSelect}
-        <ChooseHint>Choose your app language to see its connector.</ChooseHint>
-      </div>
+      <>
+        {connectorDocsLink}
+        {renderPrompt(EXISTING_API)}
+      </>
     );
   }
-
   const languageConfig = getClientSdkLanguageConfig(language);
-  const connector = resolveWritePathConnector(backend, languageConfig);
-  if (connector.kind === 'none') {
-    return renderPrompt(EXISTING_API);
-  }
+  const connector = resolveWritePathConnector(backend.connector, languageConfig);
 
   // Supabase connectors read the PowerSync URL from app config rather than from the code.
   const shouldShowClientUrl = backend.connector === 'supabase' && !connector.isSupabaseFallback && clientUrl !== '';
 
   return (
     <div className="flex flex-col gap-3">
-      {languageSelect}
+      {/* Only a connector depends on the language, so the select leads the step that shows one, labelled and left-aligned like Client SDK Setup's, with the docs link across from it. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AppLanguageSelect language={language} onLanguageChange={onLanguageChange} />
+        {connectorDocsLink}
+      </div>
       {connector.isSupabaseFallback && (
         <p className="text-sm text-muted-foreground">
           There’s no Supabase connector for {languageConfig.label} yet, so this is the generic connector.
@@ -158,7 +159,7 @@ function ClientStep({ backendKey, language, onLanguageChange, clientUrl, renderP
 }
 
 interface AppLanguageSelectProps {
-  language: ClientSdkLanguage | undefined;
+  language: ClientSdkLanguage;
   onLanguageChange: (language: ClientSdkLanguage) => void;
 }
 
@@ -174,7 +175,7 @@ function AppLanguageSelect({ language, onLanguageChange }: AppLanguageSelectProp
     // horizontal Field stretches its label, which would push the select to the far edge.
     <Field orientation="horizontal" className="w-auto self-start">
       <FieldLabel htmlFor="write-path-language-select">App Language</FieldLabel>
-      <Select value={language ?? ''} onValueChange={handleValueChange}>
+      <Select value={language} onValueChange={handleValueChange}>
         <SelectTrigger id="write-path-language-select" className="w-56">
           <SelectValue placeholder="Select language" />
         </SelectTrigger>
@@ -203,9 +204,7 @@ function StepCard({ number, title, description, children }: StepCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium tabular-nums">
-            {number}
-          </span>
+          <StepNumber number={number} />
           {title}
         </CardTitle>
         <CardDescription>{description}</CardDescription>

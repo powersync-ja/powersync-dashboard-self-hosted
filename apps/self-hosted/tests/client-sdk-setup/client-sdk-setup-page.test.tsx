@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { getClientSdkLanguageConfig, isClientSdkLanguage } from '@powersync-dashboard/instance';
 import { renderApp } from '../lib/render-app';
 import {
@@ -14,13 +14,6 @@ import {
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
-
-beforeEach(() => {
-  // Radix Select scrolls to and captures the pointer on its items, which jsdom doesn't implement.
-  window.HTMLElement.prototype.scrollIntoView = vi.fn();
-  window.HTMLElement.prototype.hasPointerCapture = vi.fn();
-  window.HTMLElement.prototype.releasePointerCapture = vi.fn();
-});
 
 const arrangeService = () =>
   server.use(

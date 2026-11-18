@@ -346,7 +346,17 @@ if [ -z "$leaked" ]; then
 else
   fail "the image has no registry config, env file, .git or node_modules" "$(head -5 <<<"$leaked")"
 fi
-token_pattern=':_authToken=|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|npm_[A-Za-z0-9]{36}'
+# A registry token is a scoped `.npmrc` entry, `//<registry>/:_authToken=<token>`; npm also accepts
+# spaces around the `=`. Matching that form, rather than any `_authToken`, keeps the bundled connector
+# snippets (a `_authToken` field in the Dart and .NET connectors) from failing the scan.
+token_pattern='/:_authToken[[:space:]]*=|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|npm_[A-Za-z0-9]{36}'
+# The pattern must still catch every leak form and pass the snippets, or the scan below means nothing.
+for leak in '//npm.pkg.github.com/:_authToken=ghp_x' '//registry.npmjs.org/:_authToken = x'; do
+  if ! grep -qE "$token_pattern" <<<"$leak"; then fail "the token scan catches $leak"; fi
+done
+for snippet in 'private string? _authToken;' '_authToken = null;' 'return _authToken ??= await FetchAuthToken();'; do
+  if grep -qE "$token_pattern" <<<"$snippet"; then fail "the token scan passes the connector snippet line: $snippet"; fi
+done
 if grep -aqE "$token_pattern" "$WORK/rootfs.tar"; then
   fail "no file in the image holds a registry or GitHub token"
 else

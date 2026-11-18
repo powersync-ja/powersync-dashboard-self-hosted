@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import javascriptIcon from '../../src/client-sdk-setup/brands/javascript.svg';
 import typescriptIcon from '../../src/client-sdk-setup/brands/typescript.svg';
 import { ClientSdkSetup } from '../../src/client-sdk-setup/ClientSdkSetup';
@@ -60,13 +60,6 @@ const SUPABASE_CLIENT = /supabase-js/;
 const schemaStep = () => screen.getByText(/Generated schema for the client-side SQLite database/).closest('li')!;
 
 describe('ClientSdkSetup', () => {
-  beforeEach(() => {
-    // Radix Select scrolls to and captures the pointer on its items, which jsdom doesn't implement.
-    window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    window.HTMLElement.prototype.hasPointerCapture = vi.fn();
-    window.HTMLElement.prototype.releasePointerCapture = vi.fn();
-  });
-
   it('generates the TypeScript schema and a connector that points at the adapter’s client URL', async () => {
     const instanceData = deployedInstance({ connectionUrls: { client: 'https://client.example.com' } });
     renderWithInstanceData(<ClientSdkSetup />, { instanceData });

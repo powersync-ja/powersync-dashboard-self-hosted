@@ -1,42 +1,95 @@
 /**
- * @fileoverview The Write Path diagram and the sentence that introduces the pickers below it
+ * @fileoverview How the Write Path works: the two parts a person sets up, and the diagram
  * @module write-path/WritePathOverview
+ *
+ * The page has one diagram. It shows the general Write Path until a Write Backend the docs draw
+ * (Reference API, Supabase Edge Function) is picked, then that backend's version. Picking any
+ * other backend brings the general one back.
  */
 
-import writePathOverviewDiagram from '@powersync/docs-content/images/write-path-overview.png';
-import { Card } from '@powersync-dashboard/ui';
 import { ExternalLink } from 'lucide-react';
-import { WRITE_PATH_OVERVIEW_DOCS_URL } from './write-backends';
+import type { ReactNode } from 'react';
+import { StepNumber } from './StepNumber';
+import { getWriteBackendConfig, WRITE_PATH_OVERVIEW_DOCS_URL, type WriteBackend } from './write-backends';
+import { WritePathDiagram } from './WritePathDiagram';
+import { writePathOverviewDiagram } from './write-path-diagrams';
 
-export function WritePathOverview() {
+const OVERVIEW_DIAGRAM = {
+  src: writePathOverviewDiagram,
+  alt: 'The Write Path: your app writes locally, the SDK uploads the changes to your backend, your backend applies them to your database, and PowerSync syncs the result back.'
+};
+
+interface WritePathOverviewProps {
+  writeBackend: WriteBackend | undefined;
+}
+
+export function WritePathOverview({ writeBackend }: WritePathOverviewProps) {
+  const backend = writeBackend ? getWriteBackendConfig(writeBackend) : undefined;
+  const diagram = backend?.diagram ?? OVERVIEW_DIAGRAM;
+
   return (
     <>
-      <Card density="flush" className="w-full max-w-4xl overflow-hidden">
-        {/*
-          The diagram is a light-only PNG with its white background baked in. In dark mode, invert it
-          and turn the hue back 180° so its colours keep their meaning, then screen-blend away the
-          black background it ends up with, so it sits on the card. Replace with a dark variant once
-          the docs publish one.
-        */}
-        <div className="bg-white dark:bg-card">
-          <img
-            src={writePathOverviewDiagram}
-            alt="The Write Path: your app writes locally, the SDK uploads the changes to your backend, your backend applies them to your database, and PowerSync syncs the result back."
-            className="w-full dark:mix-blend-screen dark:hue-rotate-180 dark:invert"
-          />
-        </div>
-      </Card>
-      <p className="text-sm text-muted-foreground">
-        To handle writes, you build a backend that applies uploaded changes to your database, and connect your app to
-        it. Pick your stack to see what each part takes.{' '}
+      <section aria-labelledby="write-path-overview-title" className="flex max-w-3xl flex-col gap-3">
+        <h2 id="write-path-overview-title" className="text-base font-medium">
+          How the Write Path Works
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          PowerSync syncs data from your source database to your app’s local SQLite database. Your app writes to that
+          local database, and the PowerSync SDK queues each mutation for upload.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Your backend, not PowerSync, applies these mutations to your source database, so your own validation and
+          authorization can run before anything is stored. The setup below walks you through the two parts this needs:
+        </p>
+        <ol className="flex flex-col gap-2 text-sm">
+          <WritePathPart number={1} title="A write API in your backend.">
+            It applies uploaded mutations to your source database.
+          </WritePathPart>
+          <WritePathPart
+            number={2}
+            title={
+              <>
+                An <code className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">uploadData()</code>{' '}
+                function in your app.
+              </>
+            }>
+            The SDK calls it to upload queued mutations to your write API.
+          </WritePathPart>
+        </ol>
         <a
-          className="inline-flex items-center gap-1 underline hover:text-foreground"
+          className="inline-flex w-fit items-center gap-1 text-sm font-medium underline hover:text-foreground"
           href={WRITE_PATH_OVERVIEW_DOCS_URL}
           target="_blank"
           rel="noopener noreferrer">
           Write Path Overview <ExternalLink className="size-3.5" />
         </a>
-      </p>
+      </section>
+      <figure className="flex max-w-4xl flex-col gap-2">
+        {/* Every diagram is preloaded and the same size, so switching swaps the image in place. */}
+        <WritePathDiagram src={diagram.src} alt={diagram.alt} fetchPriority="high" />
+        {/* Always rendered, a line tall even when empty, so a caption appearing never pushes the cards below it out from under the pointer. */}
+        <figcaption className="min-h-5 text-sm text-muted-foreground">
+          {backend?.diagram && `The Write Path with the ${backend.label}.`}
+        </figcaption>
+      </figure>
     </>
+  );
+}
+
+interface WritePathPartProps {
+  number: number;
+  title: ReactNode;
+  children: ReactNode;
+}
+
+function WritePathPart({ number, title, children }: WritePathPartProps) {
+  return (
+    <li className="flex items-start gap-3">
+      <StepNumber number={number} />
+      {/* Nudged down so the first line of text centres on the badge. */}
+      <p className="pt-0.5">
+        <span className="font-medium">{title}</span> <span className="text-muted-foreground">{children}</span>
+      </p>
+    </li>
   );
 }

@@ -38,3 +38,8 @@ Object.defineProperty(window, 'matchMedia', {
 
 // The router restores scroll position on navigation.
 window.scrollTo = vi.fn();
+
+// Radix Select scrolls to and captures the pointer on its items, which jsdom doesn't implement.
+window.HTMLElement.prototype.scrollIntoView = vi.fn();
+window.HTMLElement.prototype.hasPointerCapture = vi.fn();
+window.HTMLElement.prototype.releasePointerCapture = vi.fn();

@@ -34,7 +34,7 @@ export function PromptCard({ description, prompt, disabled = false, onCopy }: Pr
   return (
     <Card className="bg-muted/40">
       <CardHeader>
-        <CardTitle>Prompt your Agent</CardTitle>
+        <CardTitle>Prompt Your Agent</CardTitle>
         <CardDescription>{description}</CardDescription>
         <CardAction>
           <Button variant="outline" onClick={handleCopy} disabled={disabled}>

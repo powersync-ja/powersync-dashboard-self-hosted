@@ -29,5 +29,5 @@ export function WritePathConnector({ snippetId, languageConfig }: WritePathConne
 
   const files = buildClientSdkSetupFiles({ connector: connectorQuery.data, languageConfig });
   // One file, so the viewer updates in place when the SDK changes rather than remounting Monaco.
-  return <ClientSdkSetupFilesViewer files={files} defaultFileId="connector" isFixedHeight />;
+  return <ClientSdkSetupFilesViewer files={files} defaultFileId="connector" height="fixed" />;
 }

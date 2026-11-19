@@ -28,9 +28,9 @@
   },
   "dependencies": {
     "@powersync-dashboard/ui": "workspace:*",
-    "@powersync/docs-content": "0.0.0-dev-20261119104626",
-    "@powersync/service-types": "^0.21.0",
+    "@powersync/docs-content": "0.0.1",
     "@powersync/service-sync-rules": "0.45.0",
+    "@powersync/service-types": "^0.21.0",
     "lucide-react": "^0.577.0",
     "monaco-editor": "^0.55.1",
     "monaco-yaml": "^5.4.1",

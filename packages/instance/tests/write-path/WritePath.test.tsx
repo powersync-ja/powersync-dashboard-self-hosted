@@ -19,7 +19,7 @@ vi.mock('@powersync-dashboard/ui/monaco', () => ({
 const CLIENT_URL = 'https://client.example.com';
 const PLACEHOLDER = '[Your PowerSync instance URL or self-hosted endpoint]';
 
-/** Composes the feature the way an app's Write API page does. */
+/** Composes the feature the way an app's Write Endpoint page does. */
 function WritePathHarness({ onPrompt }: { onPrompt?: (prompt: WritePathPrompt) => void }) {
   const { connectionUrls } = useInstanceData();
   const { writeBackend, language, selectWriteBackend, selectLanguage } = useWritePathSelection();
@@ -61,7 +61,7 @@ describe('Write Path guide', () => {
   it('asks for a Write Backend before showing either step', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
-    expect(within(step('Set Up Your Write API')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
+    expect(within(step('Set Up Your Write Endpoint')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
     expect(within(step('Connect Your Client')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'App Language' }), 'no connector to pick a language for').toBeNull();
   });
@@ -79,7 +79,7 @@ describe('Write Path guide', () => {
 
     expect(supabaseChoice()).toBeChecked();
     expect(backendRadio('Supabase PostgREST')).toBeChecked();
-    const setupStep = step('Use Supabase as Your Write API');
+    const setupStep = step('Use Supabase as Your Write Endpoint');
     expect(setupStep).toHaveTextContent(/nothing to deploy/);
     expect(within(setupStep).getByRole('link', { name: /Supabase PostgREST/ })).toHaveAttribute(
       'href',
@@ -141,9 +141,23 @@ describe('Write Path guide', () => {
     expect(
       within(step('Deploy the Reference API')).getByRole('link', { name: /Reference Write Implementation/ })
     ).toBeInTheDocument();
-    expect(within(step('Connect Your Client')).getByRole('link', { name: /Client-Side Integration/ })).toHaveAttribute(
+  });
+
+  it.each([
+    ['Supabase PostgREST', 'Connector Examples', 'supabase-postgrest#connector-examples'],
+    ['Supabase Edge Function', 'Connect Your App', 'supabase-edge-function#connect-your-app'],
+    ['Existing API', 'What uploadData() Must Do', 'existing-api#what-uploaddata-must-do'],
+    ['Reference API', 'Connect Your App', 'reference-write-implementation#connect-your-app'],
+    ['Own Stack', 'Connect Your App', 'reference-write-implementation#connect-your-app']
+  ])('links Step 2 for %s to the docs that explain its code', async (backend, label, path) => {
+    const user = userEvent.setup();
+    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+
+    await user.click(backendRadio(backend));
+
+    expect(within(step('Connect Your Client')).getByRole('link', { name: label })).toHaveAttribute(
       'href',
-      'https://docs.powersync.com/configuration/app-backend/client-side-integration'
+      `https://docs.powersync.com/handling-writes/write-path/${path}`
     );
   });
 
@@ -164,7 +178,7 @@ describe('Write Path guide', () => {
     expect(screen.getByText('The Write Path with the Supabase Edge Function.')).toBeInTheDocument();
 
     await user.click(backendRadio('Reference API'));
-    expect(diagram()).toHaveAccessibleName(/reference write API, a Node\.js server/);
+    expect(diagram()).toHaveAccessibleName(/reference write endpoint, a Node\.js server/);
 
     await user.click(backendRadio('Existing API'));
     expect(diagram(), 'back to the general Write Path').toHaveAccessibleName(/^The Write Path:/);
@@ -200,9 +214,6 @@ describe('Write Path guide', () => {
     await user.click(backendRadio('Existing API'));
 
     expect(within(step('Connect Your Client')).getByTestId('prompt-existing-api')).toBeInTheDocument();
-    expect(
-      within(step('Connect Your Client')).getByRole('link', { name: /Client-Side Integration/ })
-    ).toBeInTheDocument();
     const setupStep = step('Use Your Existing API');
     expect(setupStep.querySelector('[data-slot=card-content]'), 'nothing to set up, so only the header').toBeNull();
     expect(within(setupStep).getByRole('link', { name: /What Your API Must Do/ })).toHaveAttribute(
@@ -223,7 +234,7 @@ describe('Write Path guide', () => {
 
     await user.click(backendRadio('Own Stack'));
 
-    expect(within(step('Build Your Write API')).getByTestId('prompt-build-your-own-backend')).toBeInTheDocument();
+    expect(within(step('Build Your Write Endpoint')).getByTestId('prompt-build-your-own-backend')).toBeInTheDocument();
   });
 
   it('opens on the language Client SDK Setup remembered for the instance', async () => {

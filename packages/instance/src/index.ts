@@ -68,3 +68,4 @@ export { ReprocessAction } from './reprocess/ReprocessAction';
 
 // Write Path: the preload a route loader calls stays on the light entry; the guide is on its own.
 export { preloadWritePathDiagrams } from './write-path/write-path-diagrams';
+export { WRITE_PATH_OVERVIEW_DOCS_URL } from './write-path/write-backends';

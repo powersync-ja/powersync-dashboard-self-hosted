@@ -42,7 +42,7 @@ export function WritePathOverview({ writeBackend }: WritePathOverviewProps) {
           authorization can run before anything is stored. The setup below walks you through the two parts this needs:
         </p>
         <ol className="flex flex-col gap-2 text-sm">
-          <WritePathPart number={1} title="A write API in your backend.">
+          <WritePathPart number={1} title="A write endpoint in your backend.">
             It applies uploaded mutations to your source database.
           </WritePathPart>
           <WritePathPart
@@ -53,7 +53,7 @@ export function WritePathOverview({ writeBackend }: WritePathOverviewProps) {
                 function in your app.
               </>
             }>
-            The SDK calls it to upload queued mutations to your write API.
+            The SDK calls it to upload queued mutations to your write endpoint.
           </WritePathPart>
         </ol>
         <a

@@ -13,11 +13,11 @@ const arrangeService = () => server.use(onDiagnostics(() => serviceData(supporte
 const connectorFile = () =>
   [...document.querySelectorAll('textarea')].map((file) => (file as HTMLTextAreaElement).value).join('\n');
 
-describe('Write API', () => {
+describe('Write Endpoint', () => {
   it('starts with no Write Backend selected, since the Service does not report client auth', async () => {
     arrangeService();
 
-    renderApp('/instance/write-api');
+    renderApp('/instance/write-endpoint');
 
     expect(await screen.findByRole('radiogroup', { name: 'Write Backend' })).toBeInTheDocument();
     for (const radio of screen.getAllByRole('radio')) {
@@ -29,7 +29,7 @@ describe('Write API', () => {
   it('shows the reference connector filled with the public client URL', async () => {
     arrangeService();
 
-    const { user } = renderApp('/instance/write-api', { clientUrl: 'https://sync.customer.example' });
+    const { user } = renderApp('/instance/write-endpoint', { clientUrl: 'https://sync.customer.example' });
 
     await user.click(await screen.findByRole('radio', { name: /^Reference API/ }));
     await user.click(screen.getByRole('combobox', { name: 'App Language' }));
@@ -42,7 +42,7 @@ describe('Write API', () => {
   it('offers a prompt to copy for an existing API', async () => {
     arrangeService();
 
-    const { user } = renderApp('/instance/write-api');
+    const { user } = renderApp('/instance/write-endpoint');
 
     await user.click(await screen.findByRole('radio', { name: /^Existing API/ }));
 
@@ -53,7 +53,7 @@ describe('Write API', () => {
   it('says when no public client URL is configured', async () => {
     arrangeService();
 
-    renderApp('/instance/write-api', { clientUrl: '' });
+    renderApp('/instance/write-endpoint', { clientUrl: '' });
 
     expect(await screen.findByText('No Client URL Configured')).toBeInTheDocument();
   });

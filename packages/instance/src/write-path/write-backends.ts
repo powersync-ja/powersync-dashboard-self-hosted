@@ -11,6 +11,12 @@ const WRITE_PATH_DOCS_BASE_URL = 'https://docs.powersync.com/handling-writes/wri
 
 export const WRITE_PATH_OVERVIEW_DOCS_URL = `${WRITE_PATH_DOCS_BASE_URL}/overview`;
 
+/** Explains the reference connector Step 2 shows: the URLs and token to fill in, and passing it to connect() */
+const REFERENCE_CONNECT_DOCS_LINK: WriteBackendLink = {
+  label: 'Connect Your App',
+  href: `${WRITE_PATH_DOCS_BASE_URL}/reference-write-implementation#connect-your-app`
+};
+
 const SUPABASE_RLS_DOCS_LINK: WriteBackendLink = {
   label: 'Row Level Security',
   href: 'https://supabase.com/docs/guides/database/postgres/row-level-security'
@@ -74,6 +80,8 @@ export interface WriteBackendConfig {
   setupStep: WriteBackendSetupStep;
   /** Step 2's description: what the code it shows uploads changes with */
   clientStepDescription: string;
+  /** Step 2's docs link: what to do with the connector or prompt it shows */
+  clientStepLink: WriteBackendLink;
   /** The page's diagram switches to this backend's Write Path, when the docs draw one */
   diagram?: WriteBackendDiagram;
   connector: WriteBackendConnector;
@@ -88,7 +96,7 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     badge: 'Most Common',
     note: { text: 'Transactions aren’t atomic.', tone: 'muted' },
     setupStep: {
-      title: 'Use Supabase as Your Write API',
+      title: 'Use Supabase as Your Write Endpoint',
       description:
         'Supabase’s PostgREST API applies your uploads directly, so there’s nothing to deploy. Your row level security policies must allow the writes your app makes.',
       links: [
@@ -97,28 +105,36 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
       ]
     },
     clientStepDescription: 'The Supabase connector’s uploadData() writes queued mutations to your Supabase tables.',
+    clientStepLink: {
+      label: 'Connector Examples',
+      href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-postgrest#connector-examples`
+    },
     connector: 'supabase'
   },
   {
     key: 'supabase-edge-function',
     group: 'supabase',
     label: 'Supabase Edge Function',
-    description: 'Run the reference write API as a Supabase Edge Function.',
+    description: 'Run the reference write endpoint as a Supabase Edge Function.',
     badge: 'New',
     note: { text: 'Applies each transaction atomically.', tone: 'success' },
     setupStep: {
       title: 'Deploy the Edge Function',
       description:
-        'Deploy the reference write API to your Supabase project. It applies each uploaded transaction atomically, as the signed-in user.',
+        'Deploy the reference write endpoint to your Supabase project. It applies each uploaded transaction atomically, as the signed-in user.',
       links: [
         { label: 'Supabase Edge Function', href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-edge-function` },
         SUPABASE_RLS_DOCS_LINK
       ]
     },
     clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your Edge Function.',
+    clientStepLink: {
+      label: 'Connect Your App',
+      href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-edge-function#connect-your-app`
+    },
     diagram: {
       src: supabaseEdgeFunctionDiagram,
-      alt: 'Your app uploads changes to the reference write API, running as a Supabase Edge Function as the signed-in user. It applies each transaction to Postgres atomically, with row level security, and PowerSync syncs the result back.'
+      alt: 'Your app uploads changes to the reference write endpoint, running as a Supabase Edge Function as the signed-in user. It applies each transaction to Postgres atomically, with row level security, and PowerSync syncs the result back.'
     },
     connector: 'generic'
   },
@@ -136,24 +152,29 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
       isBackendReady: true
     },
     clientStepDescription: 'Write an uploadData() function that uploads queued mutations to your API.',
+    clientStepLink: {
+      label: 'What uploadData() Must Do',
+      href: `${WRITE_PATH_DOCS_BASE_URL}/existing-api#what-uploaddata-must-do`
+    },
     connector: 'none'
   },
   {
     key: 'reference-api',
     group: 'own-backend',
     label: 'Reference API',
-    description: 'Deploy the PowerSync reference write API in front of your database.',
+    description: 'Deploy the PowerSync reference write endpoint in front of your database.',
     setupStep: {
       title: 'Deploy the Reference API',
-      description: 'Run PowerSync’s open-source write API in front of your source database.',
+      description: 'Run PowerSync’s open-source write endpoint in front of your source database.',
       links: [
         { label: 'Reference Write Implementation', href: `${WRITE_PATH_DOCS_BASE_URL}/reference-write-implementation` }
       ]
     },
-    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write API.',
+    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write endpoint.',
+    clientStepLink: REFERENCE_CONNECT_DOCS_LINK,
     diagram: {
       src: referenceWriteImplementationDiagram,
-      alt: 'Your app uploads changes through the reference connector to the reference write API, a Node.js server that verifies the token and applies each transaction to your source database atomically. PowerSync syncs the result back.'
+      alt: 'Your app uploads changes through the reference connector to the reference write endpoint, a Node.js server that verifies the token and applies each transaction to your source database atomically. PowerSync syncs the result back.'
     },
     connector: 'generic'
   },
@@ -161,15 +182,18 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
     key: 'own-stack',
     group: 'own-backend',
     label: 'Own Stack',
-    description: 'Build a new write API in your own stack that the reference connector can call.',
+    description: 'Build a new write endpoint in your own stack that the reference connector can call.',
     setupStep: {
-      title: 'Build Your Write API',
+      title: 'Build Your Write Endpoint',
       description:
-        'Build a write API in your own stack that follows the reference API contract, so the reference connector can call it.',
-      links: [{ label: 'Build Your Own Write API', href: `${WRITE_PATH_DOCS_BASE_URL}/build-your-own-write-api` }],
+        'Build a write endpoint in your own stack that follows the reference API contract, so the reference connector can call it.',
+      links: [
+        { label: 'Build Your Own Write Endpoint', href: `${WRITE_PATH_DOCS_BASE_URL}/build-your-own-write-endpoint` }
+      ],
       hasBackendPrompt: true
     },
-    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write API.',
+    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write endpoint.',
+    clientStepLink: REFERENCE_CONNECT_DOCS_LINK,
     connector: 'generic'
   }
 ];

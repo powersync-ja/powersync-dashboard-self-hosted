@@ -41,7 +41,7 @@ describe('Self-hosted Dashboard routes', () => {
     ['/instance/health', 'Health'],
     ['/instance/sync-streams', 'Sync Streams'],
     ['/instance/client-sdk-setup', 'Client SDK Setup'],
-    ['/instance/write-api', 'Write API'],
+    ['/instance/write-endpoint', 'Write Endpoint'],
     ['/instance/settings', 'Settings']
   ])('opens %s directly, as a refresh there does', async (path, title) => {
     arrangeSupportedService();

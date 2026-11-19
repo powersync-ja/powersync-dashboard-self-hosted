@@ -1,9 +1,9 @@
 import { preloadWritePathDiagrams } from '@powersync-dashboard/instance';
 import { createFileRoute } from '@tanstack/react-router';
-import { WriteApiPage } from '~/components/write-api/WriteApiPage';
+import { WriteEndpointPage } from '~/components/write-endpoint/WriteEndpointPage';
 
-export const Route = createFileRoute('/instance/write-api')({
+export const Route = createFileRoute('/instance/write-endpoint')({
   // Runs on hover too (defaultPreload: 'intent'), so the diagrams are usually in by the time the page shows.
   loader: preloadWritePathDiagrams,
-  component: WriteApiPage
+  component: WriteEndpointPage
 });

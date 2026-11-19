@@ -13,13 +13,13 @@ import { TriangleAlert } from 'lucide-react';
  * The Write Path guide for this instance. The Service doesn't report client auth, so no Write
  * Backend starts selected; the connectors take the public client URL the container is configured with.
  */
-export function WriteApiPage() {
+export function WriteEndpointPage() {
   const { connectionUrls } = useInstanceData();
   const { writeBackend, language, selectWriteBackend, selectLanguage } = useWritePathSelection();
 
   return (
     <PageLayout
-      title="Write API"
+      title="Write Endpoint"
       description="Set up how your app's local mutations reach your source database."
       docsUrl={WRITE_PATH_OVERVIEW_DOCS_URL}>
       {!connectionUrls.client && (

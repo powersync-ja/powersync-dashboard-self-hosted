@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Write Backend picker on the Write API page: four choices, and Supabase's two routes
+ * @fileoverview The Write Backend picker on the Write Endpoint page: four choices, and Supabase's two routes
  * @module write-path/WriteBackendSelector
  */
 
@@ -60,8 +60,8 @@ export function WriteBackendSelector({ writeBackend, onWriteBackendChange }: Wri
     <FieldSet className="gap-3">
       <FieldLegend>Choose Your Setup</FieldLegend>
       <FieldDescription>
-        Pick the option that matches your backend. Each option covers both parts: step 1 sets up your write API, and
-        step 2 connects your app to it.
+        Pick the option that matches your backend. Each option covers both parts: step 1 sets up your write endpoint,
+        and step 2 connects your app to it.
       </FieldDescription>
       {/*
         One wrapper for the choices and the Supabase routes, so the fieldset always has the same three

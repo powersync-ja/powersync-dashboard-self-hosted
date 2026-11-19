@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Write Backend and client SDK a person picked on the Write API page
+ * @fileoverview The Write Backend and client SDK a person picked on the Write Endpoint page
  * @module write-path/useWritePathSelection
  */
 

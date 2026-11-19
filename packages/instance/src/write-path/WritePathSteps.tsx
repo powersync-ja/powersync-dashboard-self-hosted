@@ -23,7 +23,6 @@ import existingApiPrompt from '@powersync/docs-content/prompts/existing-api';
 import { ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
-  BACKEND_CONNECTOR_DOCS_URL,
   CLIENT_SDK_LANGUAGE_CONFIGS,
   type ClientSdkLanguage,
   getClientSdkLanguageConfig,
@@ -57,7 +56,7 @@ export interface WritePathStepsProps {
 const BUILD_YOUR_OWN_BACKEND: WritePathPrompt = {
   id: 'build-your-own-backend',
   prompt: buildYourOwnBackendPrompt,
-  description: 'Run it in your backend repository. It builds the write API the reference connector calls.'
+  description: 'Run it in your backend repository. It builds the write endpoint the reference connector calls.'
 };
 
 const EXISTING_API: WritePathPrompt = {
@@ -84,7 +83,7 @@ export function WritePathSteps({
       ) : (
         <StepCard
           number={1}
-          title="Set Up Your Write API"
+          title="Set Up Your Write Endpoint"
           description="Accept uploaded mutations and apply them to your source database.">
           <ChooseHint>Choose a Write Backend above.</ChooseHint>
         </StepCard>
@@ -95,7 +94,7 @@ export function WritePathSteps({
         title="Connect Your Client"
         description={
           backend?.clientStepDescription ??
-          'Write the uploadData() function the SDK calls to upload queued mutations to your write API.'
+          'Write the uploadData() function the SDK calls to upload queued mutations to your write endpoint.'
         }>
         <ClientStep
           writeBackend={writeBackend}
@@ -158,9 +157,9 @@ function ClientStep({ writeBackend, language, onLanguageChange, clientUrl, rende
     return <ChooseHint>Choose a Write Backend above.</ChooseHint>;
   }
   const backend = getWriteBackendConfig(writeBackend);
-  // The Write Path docs cover the backend; this page covers the client side: the connector and when
-  // the SDK calls uploadData().
-  const connectorDocsLink = <DocsLink href={BACKEND_CONNECTOR_DOCS_URL}>Client-Side Integration</DocsLink>;
+  // Each Write Backend links the docs that explain the code below: the URLs and token to fill in, or
+  // what an uploadData() for an existing API must do.
+  const connectorDocsLink = <DocsLink href={backend.clientStepLink.href}>{backend.clientStepLink.label}</DocsLink>;
   if (backend.connector === 'none') {
     return (
       <>

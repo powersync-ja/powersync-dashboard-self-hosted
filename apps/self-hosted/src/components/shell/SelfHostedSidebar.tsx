@@ -40,7 +40,7 @@ export function SelfHostedSidebar() {
       <SidebarSection>
         <SidebarLink icon={ArrowUpDown} title={syncConfigTerm(syncConfigFormat)} to="/instance/sync-streams" />
         <SidebarLink icon={Braces} title="Client SDK Setup" to="/instance/client-sdk-setup" />
-        <SidebarLink icon={Edit} title="Write API" to="/instance/write-api" />
+        <SidebarLink icon={Edit} title="Write Endpoint" to="/instance/write-endpoint" />
       </SidebarSection>
       <Separator className="mx-2 w-auto!" />
       <SidebarSection>

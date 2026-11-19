@@ -14,7 +14,7 @@ import { preload } from 'react-dom';
 export { referenceWriteImplementationDiagram, supabaseEdgeFunctionDiagram, writePathOverviewDiagram };
 
 /**
- * Starts downloading the Write Path diagrams. Call it from the Write API route's loader: routers
+ * Starts downloading the Write Path diagrams. Call it from the Write Endpoint route's loader: routers
  * that preload on intent then fetch them while the person hovers the link. The overview shows
  * first, so it goes at high priority; the Write Backend diagrams show only once one is picked, so
  * they wait behind the page. The browser fetches each URL once, however often this runs.

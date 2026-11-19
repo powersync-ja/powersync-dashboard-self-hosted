@@ -337,6 +337,9 @@ importers:
       '@powersync-dashboard/ui':
         specifier: workspace:*
         version: link:../ui
+      '@powersync/docs-content':
+        specifier: 0.0.0-dev-20261119104626
+        version: 0.0.0-dev-20261119104626
       '@powersync/service-sync-rules':
         specifier: 0.45.0
         version: 0.45.0
@@ -1747,6 +1750,11 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution:
       integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==
+  '@powersync/docs-content@0.0.0-dev-20261119104626':
+    resolution:
+      integrity: sha512-HV5tYSCeeUybp1zTdFvLhMde4zvUFkRNsu685tx6XlbO1EjHo+hDSeTHRC2gZEOeQx11crbuKhZvY23XKQL4XA==
+    engines:
+      node: '>=18'
   '@powersync/service-jsonbig@0.17.14':
     resolution:
       integrity: sha512-smF3Io5U/Sc2chfQmn8w+F60wT6x3BSxEm807x823hxH/aTFRMxEWwJBkqEDav7jAQb6isrtq7aaKWZbsOln/w==
@@ -7274,6 +7282,7 @@ snapshots:
       outvariant: 1.4.3
   '@open-draft/until@2.1.0': {}
   '@polka/url@1.0.0-next.29': {}
+  '@powersync/docs-content@0.0.0-dev-20261119104626': {}
   '@powersync/service-jsonbig@0.17.14':
     dependencies:
       lossless-json: 2.0.11

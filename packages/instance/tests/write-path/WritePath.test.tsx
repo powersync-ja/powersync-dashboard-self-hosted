@@ -127,11 +127,11 @@ describe('Write Path guide', () => {
     );
   });
 
-  it('shows the reference connector filled with the client URL for the Reference API', async () => {
+  it('shows the reference connector filled with the client URL for the Reference Implementation', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
-    await user.click(backendRadio('Reference API'));
+    await user.click(backendRadio('Reference Implementation'));
     expect(languageSelect(), 'TypeScript, as Client SDK Setup starts').toHaveTextContent('TypeScript');
 
     const connector = await screen.findByTestId('file-PowerSyncConnector.ts');
@@ -147,7 +147,7 @@ describe('Write Path guide', () => {
     ['Supabase PostgREST', 'Connector Examples', 'supabase-postgrest#connector-examples'],
     ['Supabase Edge Function', 'Connect Your App', 'supabase-edge-function#connect-your-app'],
     ['Existing API', 'What uploadData() Must Do', 'existing-api#what-uploaddata-must-do'],
-    ['Reference API', 'Connect Your App', 'reference-write-implementation#connect-your-app'],
+    ['Reference Implementation', 'Connect Your App', 'reference-write-implementation#connect-your-app'],
     ['Own Stack', 'Connect Your App', 'reference-write-implementation#connect-your-app']
   ])('links Step 2 for %s to the docs that explain its code', async (backend, label, path) => {
     const user = userEvent.setup();
@@ -177,7 +177,7 @@ describe('Write Path guide', () => {
     expect(diagram()).toHaveAccessibleName(/Supabase Edge Function/);
     expect(screen.getByText('The Write Path with the Supabase Edge Function.')).toBeInTheDocument();
 
-    await user.click(backendRadio('Reference API'));
+    await user.click(backendRadio('Reference Implementation'));
     expect(diagram()).toHaveAccessibleName(/reference write endpoint, a Node\.js server/);
 
     await user.click(backendRadio('Existing API'));
@@ -285,7 +285,7 @@ describe('Write Path guide', () => {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
     });
 
-    expect(backendRadio('Reference API')).toBeChecked();
+    expect(backendRadio('Reference Implementation')).toBeChecked();
     expect(supabaseChoice()).not.toBeChecked();
   });
 

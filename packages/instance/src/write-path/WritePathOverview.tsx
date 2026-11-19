@@ -3,7 +3,7 @@
  * @module write-path/WritePathOverview
  *
  * The page has one diagram. It shows the general Write Path until a Write Backend the docs draw
- * (Reference API, Supabase Edge Function) is picked, then that backend's version. Picking any
+ * (Reference Implementation, Supabase Edge Function) is picked, then that backend's version. Picking any
  * other backend brings the general one back.
  */
 

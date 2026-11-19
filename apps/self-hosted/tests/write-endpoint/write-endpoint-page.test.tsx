@@ -31,7 +31,7 @@ describe('Write Endpoint', () => {
 
     const { user } = renderApp('/instance/write-endpoint', { clientUrl: 'https://sync.customer.example' });
 
-    await user.click(await screen.findByRole('radio', { name: /^Reference API/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Reference Implementation/ }));
     await user.click(screen.getByRole('combobox', { name: 'App Language' }));
     await user.click(screen.getByRole('option', { name: 'TypeScript' }));
 

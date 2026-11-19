@@ -161,8 +161,8 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
   {
     key: 'reference-api',
     group: 'own-backend',
-    label: 'Reference API',
-    description: 'Deploy the PowerSync reference write endpoint in front of your database.',
+    label: 'Reference Implementation',
+    description: 'Deploy our reference write endpoint and customize it for your app.',
     setupStep: {
       title: 'Deploy the Reference API',
       description: 'Run PowerSync’s open-source write endpoint in front of your source database.',

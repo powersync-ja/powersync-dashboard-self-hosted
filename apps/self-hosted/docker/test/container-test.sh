@@ -16,7 +16,7 @@ set -euo pipefail
 DOCKER_DIR=$(cd "$(dirname "$0")/.." && pwd)
 REPO_ROOT=$(cd "$DOCKER_DIR/../../.." && pwd)
 IMAGE=${IMAGE:-}
-NGINX_IMAGE=nginx:1.31.3-alpine
+NGINX_IMAGE=nginx:1.31.9-alpine
 PREFIX=psd-test-$$
 NETWORK=$PREFIX-net
 MOCK=$PREFIX-service

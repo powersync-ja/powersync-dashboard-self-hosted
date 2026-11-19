@@ -37,7 +37,7 @@ ARG VERSION
 RUN DASHBOARD_VERSION="$VERSION" pnpm --filter @powersync-dashboard/self-hosted build
 
 # Pinned like apps/web's image, so rebuilding a commit does not silently pick up a new nginx.
-FROM nginx:1.31.3-alpine AS production
+FROM nginx:1.31.9-alpine AS production
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 # The base image's entrypoint renders templates into /etc/nginx/conf.d as root; this image renders

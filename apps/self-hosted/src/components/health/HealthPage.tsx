@@ -32,7 +32,15 @@ export function HealthPage() {
         </HealthCard>
         <HealthCard
           title="Replication Activity"
-          tooltip="When the PowerSync Service last replicated a change from the source database. An idle source database is expected to show an older time.">
+          tooltip={
+            <>
+              When the PowerSync Service last replicated a change from the source database.
+              <br />
+              Refreshes about once a minute.
+              <br />
+              An idle source database is expected to show an older time.
+            </>
+          }>
           <ReplicationActivity emptyDescription={`Data will appear here once ${term} are deployed`} />
         </HealthCard>
         <HealthCard

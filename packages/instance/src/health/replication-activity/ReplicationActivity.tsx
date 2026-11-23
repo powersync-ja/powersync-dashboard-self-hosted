@@ -77,7 +77,10 @@ function UnreplicatedLogLabel({ sourceType }: UnreplicatedLogLabelProps) {
         Unreplicated {logName.label}
       </TooltipTrigger>
       <TooltipContent>
-        <p>Bytes of the source database’s {logName.description} that PowerSync hasn’t replicated yet.</p>
+        <p>
+          Bytes of the source database’s {logName.description} that PowerSync hasn’t replicated yet. Under a few MB is
+          normal
+        </p>
       </TooltipContent>
     </Tooltip>
   );

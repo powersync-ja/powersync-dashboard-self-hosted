@@ -292,15 +292,17 @@ expect_output "the first release's notes say it is the first" 'First release. Re
 patch=$(release 0.1.1 1.27.0 'fix: a patch')
 notes --version 0.1.1 --sha "$patch" --previous-version 0.1.0
 expect_success "a patch release's notes are written"
-expect_output "an unchanged Minimum Service Version is stated" 'Minimum Service Version unchanged since 0.1.0'
-expect_output "an unchanged allowlist is stated" 'Service API allowlist unchanged since 0.1.0'
+expect_output "an unchanged Minimum Service Version is stated" '**Minimum Service Version: 1.27.0** unchanged since 0.1.0.'
+expect_no_output "an unchanged allowlist is not called out" 'Service API allowlist'
+expect_output "image details are collapsed" '<summary>Click to see image details</summary>'
+expect_output "the SBOMs are mentioned" 'The SPDX SBOM for each platform is attached to this release and to the image.'
 expect_output "the changes since the previous release are listed" '- fix: a patch'
 expect_no_output "changes in the previous release are not listed" 'feat: first release'
 
 raised=$(release 0.2.0 1.28.0 'feat: needs a newer Service' 'location = /api/admin/v1/new-route {}')
 notes --version 0.2.0 --sha "$raised" --previous-version 0.1.1
 expect_success "a minor release raising the Minimum Service Version is written"
-expect_output "a raised Minimum Service Version is called out" 'Minimum Service Version raised from 1.27.0 to 1.28.0'
+expect_output "a raised Minimum Service Version is called out" '**Minimum Service Version: 1.28.0** raised from 1.27.0.'
 expect_output "a changed allowlist is called out with its commits" '**Service API allowlist changed since 0.1.1:**'
 
 bad=$(release 0.2.1 1.29.0 'fix: raises it in a patch')
@@ -378,7 +380,7 @@ expect_success "a compatible patch publishes after every preflight check passes"
 [ "$(digest_of "$IMAGE:0.2")" = "$FIXED" ] && [ "$(digest_of "$IMAGE:0.2.3")" = "$FIXED" ] &&
   pass "the validated patch is X.Y.Z and advances X.Y" || fail "the validated patch is X.Y.Z and advances X.Y"
 [ "$(digest_of "$IMAGE:latest")" = "$FIXED" ] && pass "the validated patch advances latest" || fail "the validated patch advances latest"
-grep -q 'Minimum Service Version unchanged since 0.2.0' "$WORK/artifacts/notes.md" &&
+grep -qF '**Minimum Service Version: 1.28.0** unchanged since 0.2.0.' "$WORK/artifacts/notes.md" &&
   pass "notes compare against the published version" || fail "notes compare against the published version"
 
 # A re-run of a published release skips the build and promotes the digest X.Y.Z already names.

@@ -70,9 +70,57 @@ fi
 
 MINOR=${VERSION%.*}
 
+# Everything is worked out before anything is printed, so a failed check prints no partial notes.
+MSV_NOTE=""
+ALLOWLIST_CHANGES=""
+if [ -n "$PREVIOUS" ]; then
+  PREVIOUS_TAG="$TAG_PREFIX$PREVIOUS"
+  PREVIOUS_MSV=$(msv_at "$PREVIOUS_TAG")
+  if [ -z "$PREVIOUS_MSV" ]; then
+    echo "::error::Could not read MINIMUM_SERVICE_VERSION from $MSV_SOURCE at $PREVIOUS_TAG." >&2
+    exit 1
+  fi
+
+  if [ "$MSV" = "$PREVIOUS_MSV" ]; then
+    MSV_NOTE=" unchanged since $PREVIOUS."
+  elif version_lt "$PREVIOUS_MSV" "$MSV"; then
+    if [ "${PREVIOUS%.*}" = "$MINOR" ]; then
+      echo "::error::$VERSION raises the Minimum Service Version from $PREVIOUS_MSV to $MSV in a patch release. Raising it takes at least a minor release." >&2
+      exit 1
+    fi
+    MSV_NOTE=" raised from $PREVIOUS_MSV. Upgrade the Service before upgrading the dashboard; on an older Service, stay on \`${PREVIOUS%.*}\`."
+  else
+    MSV_NOTE=" lowered from $PREVIOUS_MSV."
+  fi
+
+  if ! git diff --quiet "$PREVIOUS_TAG" "$SHA" -- "$ALLOWLIST"; then
+    ALLOWLIST_CHANGES=$(git log --format='- %s (%h)' "$PREVIOUS_TAG..$SHA" -- "$ALLOWLIST")
+  fi
+
+  CHANGES=$(git log --no-merges --format='- %s (%h)' "$PREVIOUS_TAG..$SHA" -- "${SHIPPED[@]}")
+fi
+
 echo "## PowerSync Self-hosted Dashboard $VERSION"
 echo ""
-echo "**Minimum Service Version: $MSV**"
+if [ -z "$PREVIOUS" ]; then
+  echo "First release. Requires PowerSync Service $MSV or later."
+else
+  echo "### Changes since $PREVIOUS"
+  echo ""
+  echo "${CHANGES:-- No changes to the app, image, or the packages it builds from.}"
+fi
+echo ""
+echo "---"
+echo "**Minimum Service Version: $MSV**$MSV_NOTE"
+echo ""
+if [ -n "$ALLOWLIST_CHANGES" ]; then
+  echo "**Service API allowlist changed since $PREVIOUS:**"
+  echo ""
+  echo "$ALLOWLIST_CHANGES"
+  echo ""
+fi
+echo "<details>"
+echo "  <summary>Click to see image details</summary>"
 echo ""
 echo "| Image | |"
 echo "| --- | --- |"
@@ -83,45 +131,5 @@ echo "| Source | $SHA |"
 echo ""
 echo "Pin \`$VERSION\` or the digest for a fixed image; \`$MINOR\` moves to each patch release in this line."
 echo "The \`latest\` tag tracks the newest release across all lines."
-echo "The SBOM for each platform is attached to this release."
-echo ""
-echo "### Compatibility"
-echo ""
-
-if [ -z "$PREVIOUS" ]; then
-  echo "- First release. Requires PowerSync Service $MSV or later."
-  echo ""
-  exit 0
-fi
-
-PREVIOUS_TAG="$TAG_PREFIX$PREVIOUS"
-PREVIOUS_MSV=$(msv_at "$PREVIOUS_TAG")
-if [ -z "$PREVIOUS_MSV" ]; then
-  echo "::error::Could not read MINIMUM_SERVICE_VERSION from $MSV_SOURCE at $PREVIOUS_TAG." >&2
-  exit 1
-fi
-
-if [ "$MSV" = "$PREVIOUS_MSV" ]; then
-  echo "- Minimum Service Version unchanged since $PREVIOUS."
-elif version_lt "$PREVIOUS_MSV" "$MSV"; then
-  if [ "${PREVIOUS%.*}" = "$MINOR" ]; then
-    echo "::error::$VERSION raises the Minimum Service Version from $PREVIOUS_MSV to $MSV in a patch release. Raising it takes at least a minor release." >&2
-    exit 1
-  fi
-  echo "- **Minimum Service Version raised from $PREVIOUS_MSV to $MSV.** Upgrade the Service before upgrading the dashboard; on an older Service, stay on \`${PREVIOUS%.*}\`."
-else
-  echo "- Minimum Service Version lowered from $PREVIOUS_MSV to $MSV."
-fi
-
-if git diff --quiet "$PREVIOUS_TAG" "$SHA" -- "$ALLOWLIST"; then
-  echo "- Service API allowlist unchanged since $PREVIOUS."
-else
-  echo "- **Service API allowlist changed since $PREVIOUS:**"
-  git log --format='  - %s (%h)' "$PREVIOUS_TAG..$SHA" -- "$ALLOWLIST"
-fi
-
-echo ""
-echo "### Changes since $PREVIOUS"
-echo ""
-CHANGES=$(git log --no-merges --format='- %s (%h)' "$PREVIOUS_TAG..$SHA" -- "${SHIPPED[@]}")
-echo "${CHANGES:-- No changes to the app, image, or the packages it builds from.}"
+echo "The SPDX SBOM for each platform is attached to this release and to the image."
+echo "</details>"

@@ -77,7 +77,40 @@ describe('Health', () => {
     );
   });
 
-  it('shows the replication lag the Service reports for the active sync config', async () => {
+  it('lays out the source database connection, replication activity and sync config status in that order', async () => {
+    server.use(
+      onDiagnostics(() => serviceData(supportedDiagnostics({ active_sync_rules: buildSyncConfigDiagnostics() }))),
+      onCurrentSyncConfig(() => serviceData({ current: { content: 'streams: {}' }, next: null }))
+    );
+
+    renderApp('/instance/health');
+
+    await screen.findByTestId('replication-activity');
+    const titles = screen
+      .getAllByText(/./, { selector: '[data-slot=card-title]' })
+      .map((title) => title.textContent)
+      .filter((title) => title !== 'Issues');
+    expect(titles).toEqual(['Source Database Connection', 'Replication Activity', 'Sync Config Status']);
+    expect(screen.queryByText('Replication Lag')).not.toBeInTheDocument();
+  });
+
+  it('shows when the active sync config last replicated a change', async () => {
+    const lastCheckpointTs = new Date(Date.now() - (4 * 60 + 30) * 1_000).toISOString();
+    server.use(
+      onDiagnostics(() =>
+        serviceData(supportedDiagnostics({ active_sync_rules: buildSyncConfigDiagnostics({ lastCheckpointTs }) }))
+      ),
+      onCurrentSyncConfig(() => serviceData({ current: { content: 'streams: {}' }, next: null }))
+    );
+
+    renderApp('/instance/health');
+
+    const activity = within(await screen.findByTestId('replication-activity'));
+    expect(activity.getByText('Streaming changes')).toBeInTheDocument();
+    expect(activity.getByText('4m 30s ago')).toBeInTheDocument();
+  });
+
+  it('shows the WAL the active sync config hasn’t replicated on the source database connection', async () => {
     server.use(
       onDiagnostics(() =>
         serviceData(
@@ -89,24 +122,11 @@ describe('Health', () => {
 
     renderApp('/instance/health');
 
-    expect(await screen.findByText('2.5 MB')).toBeInTheDocument();
-    const lag = card('Replication Lag');
-    expect(within(lag).getByText('2.5 MB')).toBeInTheDocument();
+    expect(await screen.findByText('Unreplicated WAL')).toBeInTheDocument();
+    expect(within(card('Source Database Connection')).getByText('2.5 MB')).toBeInTheDocument();
   });
 
-  it('explains when the Service doesn’t report replication lag', async () => {
-    server.use(
-      onDiagnostics(() => serviceData(supportedDiagnostics({ active_sync_rules: buildSyncConfigDiagnostics() }))),
-      onCurrentSyncConfig(() => serviceData({ current: { content: 'streams: {}' }, next: null }))
-    );
-
-    renderApp('/instance/health');
-
-    expect(await screen.findByText(/reports replication lag only for Postgres and MySQL/)).toBeInTheDocument();
-    expect(within(card('Replication Lag')).getByText('No data available')).toBeInTheDocument();
-  });
-
-  it('says when replication lag will appear while no sync config is active', async () => {
+  it('says when replication activity will appear while no sync config is deployed', async () => {
     server.use(
       onDiagnostics(() => serviceData(supportedDiagnostics())),
       onCurrentSyncConfig(() => noActiveSyncConfig())
@@ -114,7 +134,8 @@ describe('Health', () => {
 
     renderApp('/instance/health');
 
-    expect(await screen.findByText('Data will appear here once Sync Streams are active')).toBeInTheDocument();
-    expect(within(card('Replication Lag')).getByText('No data available')).toBeInTheDocument();
+    expect(await screen.findAllByText('Data will appear here once Sync Streams are deployed')).not.toHaveLength(0);
+    expect(within(card('Replication Activity')).getByText('No data available')).toBeInTheDocument();
+    expect(screen.queryByText(/Unreplicated/)).not.toBeInTheDocument();
   });
 });

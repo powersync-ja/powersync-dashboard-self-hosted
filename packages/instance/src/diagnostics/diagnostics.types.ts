@@ -9,11 +9,13 @@ export type SyncConfigStatusInfo = {
   /** The replication slot name */
   name?: string;
   timestamp?: string;
+  /** False while the initial snapshot of the source database runs, true once changes stream. */
+  isInitialReplicationDone: boolean;
   /**
-   * How far replication is behind the source database, in bytes of its log (Postgres WAL, MySQL
-   * binlog). The Service reports none for other source databases, or when it can't read the source.
+   * When the latest change from the source database was replicated: the last checkpoint that
+   * carried changes. Every source database reports it the same way, so an idle source reads old.
    */
-  replicationLagBytes?: number;
+  lastChangeReplicatedAt?: string;
   errors: DiagnosticsError[];
   hasErrors: boolean;
   allWarnings: boolean;

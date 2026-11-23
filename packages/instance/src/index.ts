@@ -51,7 +51,7 @@ export { DiagnosticsIssues, type DiagnosticsIssue } from './health/issues/Diagno
 export { SyncConfigStatus } from './health/sync-config-status/SyncConfigStatus';
 export type { SyncConfigVersion } from './health/sync-config-status/SyncConfigStatusCard';
 export { DatabaseConnectionDetails } from './health/database-connection/DatabaseConnectionDetails';
-export { ReplicationLag } from './health/replication-lag/ReplicationLag';
+export { ReplicationActivity } from './health/replication-activity/ReplicationActivity';
 
 // Client SDK languages and the files placeholder (the setup itself is in `./client-sdk-setup`)
 export {

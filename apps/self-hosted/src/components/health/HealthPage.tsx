@@ -9,7 +9,7 @@
 import {
   DatabaseConnectionDetails,
   DiagnosticsIssues,
-  ReplicationLag,
+  ReplicationActivity,
   SyncConfigStatus,
   syncConfigTerm,
   useSyncConfigFormat
@@ -31,6 +31,11 @@ export function HealthPage() {
           <DatabaseConnectionDetails />
         </HealthCard>
         <HealthCard
+          title="Replication Activity"
+          tooltip="When the PowerSync Service last replicated a change from the source database. An idle source database is expected to show an older time.">
+          <ReplicationActivity emptyDescription={`Data will appear here once ${term} are deployed`} />
+        </HealthCard>
+        <HealthCard
           title="Sync Config Status"
           tooltip={`Each deploy or reprocess creates a new version. While a new version processes, the previous one stays active for clients.`}>
           <SyncConfigStatus
@@ -43,11 +48,6 @@ export function HealthPage() {
               ) : undefined
             }
           />
-        </HealthCard>
-        <HealthCard
-          title="Replication Lag"
-          tooltip="How far the PowerSync Service is behind the source database: the bytes of its log (Postgres WAL or MySQL binlog) not yet replicated.">
-          <ReplicationLag emptyDescription={`Data will appear here once ${term} are active`} />
         </HealthCard>
       </div>
     </div>

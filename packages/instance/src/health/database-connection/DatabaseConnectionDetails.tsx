@@ -3,7 +3,18 @@
  * @module health/database-connection/DatabaseConnectionDetails
  */
 
-import { Badge, Card, CardContent, CardRowsSkeleton, cn, EmptyData } from '@powersync-dashboard/ui';
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardRowsSkeleton,
+  cn,
+  EmptyData,
+  formatBytes,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@powersync-dashboard/ui';
 import { Database } from 'lucide-react';
 import { useDiagnosticsView } from '../../diagnostics/diagnostics-query';
 import { DiagnosticsErrorAlert } from '../DiagnosticsErrorAlert';
@@ -23,6 +34,41 @@ function Detail({ label, value }: DetailProps) {
       <dd className="min-w-0 truncate font-mono" title={value}>
         {value || NO_VALUE}
       </dd>
+    </>
+  );
+}
+
+/** What each source database calls the log the Service replicates from; others report no bytes. */
+const LOG_NAMES: Record<string, { label: string; description: string }> = {
+  PostgreSQL: { label: 'WAL', description: 'WAL (write-ahead log)' },
+  MySQL: { label: 'Binlog', description: 'binlog' }
+};
+const FALLBACK_LOG_NAME = { label: 'Log', description: 'log' };
+
+interface UnreplicatedLogDetailProps {
+  type: string;
+  bytes: number;
+}
+
+/**
+ * The bytes of the source database's log not yet replicated. Named after the log, never "lag", so
+ * it isn't read as Cloud's replication lag in seconds.
+ */
+function UnreplicatedLogDetail({ type, bytes }: UnreplicatedLogDetailProps) {
+  const logName = LOG_NAMES[type] ?? FALLBACK_LOG_NAME;
+  return (
+    <>
+      <dt className="text-foreground-light">
+        <Tooltip>
+          <TooltipTrigger className="cursor-help border-b border-dashed border-current text-left">
+            Unreplicated {logName.label}
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Bytes of the source database’s {logName.description} that PowerSync hasn’t replicated yet.</p>
+          </TooltipContent>
+        </Tooltip>
+      </dt>
+      <dd className="min-w-0 truncate font-mono">{formatBytes(bytes)}</dd>
     </>
   );
 }
@@ -53,6 +99,9 @@ function DatabaseConnectionRow({ connection }: DatabaseConnectionRowProps) {
           <Detail label="Host" value={connection.hosts.join(', ')} />
           <Detail label="Port" value={connection.ports.join(', ')} />
           <Detail label="Database" value={connection.database} />
+          {connection.unreplicatedLogBytes !== undefined && (
+            <UnreplicatedLogDetail type={connection.type} bytes={connection.unreplicatedLogBytes} />
+          )}
         </dl>
       </CardContent>
     </Card>
@@ -61,8 +110,9 @@ function DatabaseConnectionRow({ connection }: DatabaseConnectionRowProps) {
 
 /**
  * The instance's source database connections as diagnostics report them: type, host, port,
- * database and whether the instance is connected. Read-only; the URI and any credentials in it are
- * never shown.
+ * database, whether the instance is connected and, for Postgres and MySQL, how much of the log the
+ * active sync config hasn't replicated yet. Read-only; the URI and any credentials in it are never
+ * shown.
  */
 export function DatabaseConnectionDetails() {
   const view = useDiagnosticsView();

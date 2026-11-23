@@ -2,12 +2,18 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DatabaseConnectionDetails } from '../../src/health/database-connection/DatabaseConnectionDetails';
 import { InstanceUnreachableError, type ServiceDiagnostics } from '../../src/instance-data/InstanceData';
-import { buildServiceDiagnostics, createInMemoryInstanceData } from '../../src/testing';
+import { buildServiceDiagnostics, buildSyncConfigDiagnostics, createInMemoryInstanceData } from '../../src/testing';
 import { renderWithInstanceData } from '../lib/render';
 
 const withConnection = (uri: string, isConnected = true): ServiceDiagnostics => ({
   ...buildServiceDiagnostics(),
   connections: [{ id: 'default', postgres_uri: uri, connected: isConnected, errors: [] }]
+});
+
+/** A connection whose active sync config reports `bytes` of its log not yet replicated. */
+const withUnreplicatedLog = (uri: string, bytes: number | undefined): ServiceDiagnostics => ({
+  ...buildServiceDiagnostics({ active: buildSyncConfigDiagnostics({ replicationLagBytes: bytes }) }),
+  connections: [{ id: 'connection_1', postgres_uri: uri, connected: true, errors: [] }]
 });
 
 const detail = (label: string) => {
@@ -116,6 +122,30 @@ describe('Database connection details', () => {
     expect(detail('Host')).toBe('—');
     expect(detail('Port')).toBe('—');
     expect(container.textContent).not.toMatch(/app|12|34/);
+  });
+
+  it.each([
+    ['postgresql://db.example/app', 'PostgreSQL', 'Unreplicated WAL'],
+    ['mysql://mysql.example/inventory', 'MySQL', 'Unreplicated Binlog']
+  ])('shows the log bytes the active sync config hasn’t replicated for %s', async (uri, type, label) => {
+    const instanceData = createInMemoryInstanceData({ diagnostics: withUnreplicatedLog(uri, 2_500_000) });
+
+    renderWithInstanceData(<DatabaseConnectionDetails />, { instanceData });
+
+    expect(await screen.findByText(type)).toBeInTheDocument();
+    expect(screen.getByText(label).closest('dt')?.nextElementSibling?.textContent).toBe('2.5 MB');
+    expect(screen.queryByText(/lag/i)).not.toBeInTheDocument();
+  });
+
+  it('shows no unreplicated log row when the Service doesn’t report one', async () => {
+    const instanceData = createInMemoryInstanceData({
+      diagnostics: withUnreplicatedLog('mongodb://m1.example:27017/orders', undefined)
+    });
+
+    renderWithInstanceData(<DatabaseConnectionDetails />, { instanceData });
+
+    expect(await screen.findByText('MongoDB')).toBeInTheDocument();
+    expect(screen.queryByText(/Unreplicated/)).not.toBeInTheDocument();
   });
 
   it('explains when the Service has no source database connection', async () => {

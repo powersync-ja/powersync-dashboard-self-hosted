@@ -55,29 +55,19 @@ describe('diagnostics query', () => {
     expect(result.current.data?.deploying?.lastChangeReplicatedAt).toBeUndefined();
   });
 
-  it('reads the unreplicated log bytes of each connection from the active version only', async () => {
+  it('reads each version’s unreplicated log bytes, and none when the Service doesn’t report them', async () => {
     const instanceData = createInMemoryInstanceData({
       diagnostics: buildServiceDiagnostics({
         active: buildSyncConfigDiagnostics({ replicationLagBytes: 1_234 }),
-        deploying: buildSyncConfigDiagnostics({ replicationLagBytes: 9_999 })
+        deploying: buildSyncConfigDiagnostics()
       })
     });
 
     const { result } = renderHookWithInstanceData(() => useDiagnosticsQuery(), { instanceData });
 
     await waitFor(() => expect(result.current.data?.active).toBeDefined());
-    expect(result.current.data?.databaseConnections[0]?.unreplicatedLogBytes).toBe(1_234);
-  });
-
-  it('reads no unreplicated log bytes when the Service doesn’t report them or nothing is active', async () => {
-    const instanceData = createInMemoryInstanceData({
-      diagnostics: buildServiceDiagnostics({ deploying: buildSyncConfigDiagnostics({ replicationLagBytes: 9_999 }) })
-    });
-
-    const { result } = renderHookWithInstanceData(() => useDiagnosticsQuery(), { instanceData });
-
-    await waitFor(() => expect(result.current.data?.deploying).toBeDefined());
-    expect(result.current.data?.databaseConnections[0]?.unreplicatedLogBytes).toBeUndefined();
+    expect(result.current.data?.active?.unreplicatedLogBytes).toBe(1_234);
+    expect(result.current.data?.deploying?.unreplicatedLogBytes).toBeUndefined();
   });
 
   it('falls back to the replication slot version when no label is reported', async () => {

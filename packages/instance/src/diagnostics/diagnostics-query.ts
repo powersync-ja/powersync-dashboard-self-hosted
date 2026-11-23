@@ -29,6 +29,7 @@ const toStatusInfo = (diagnostics: SyncConfigDiagnostics | undefined): SyncConfi
     timestamp: connection?.last_keepalive_ts,
     isInitialReplicationDone: connection?.initial_replication_done ?? false,
     lastChangeReplicatedAt: connection?.last_checkpoint_ts,
+    unreplicatedLogBytes: connection?.replication_lag_bytes,
     errors,
     hasErrors: errors.length > 0,
     allWarnings: errors.every((error) => error.level === 'warning')
@@ -37,11 +38,6 @@ const toStatusInfo = (diagnostics: SyncConfigDiagnostics | undefined): SyncConfi
 
 export const summariseDiagnostics = (diagnostics: ServiceDiagnostics): DiagnosticsSummary => {
   const connectionErrors = diagnostics.connections.flatMap((connection) => connection.errors);
-  // The active sync config's replication stream reports, per source connection, how much of its log
-  // is still unreplicated; the deploying one's stream is a separate copy and isn't shown.
-  const activeStreams = diagnostics.active_sync_rules?.connections ?? [];
-  const unreplicatedLogBytes = (connectionId: string) =>
-    activeStreams.find((stream) => stream.id === connectionId)?.replication_lag_bytes;
 
   return {
     active: toStatusInfo(diagnostics.active_sync_rules),
@@ -50,10 +46,7 @@ export const summariseDiagnostics = (diagnostics: ServiceDiagnostics): Diagnosti
       errors: connectionErrors,
       hasErrors: connectionErrors.length > 0
     },
-    databaseConnections: diagnostics.connections.map((connection) => ({
-      ...describeDatabaseConnection(connection),
-      unreplicatedLogBytes: unreplicatedLogBytes(connection.id)
-    }))
+    databaseConnections: diagnostics.connections.map(describeDatabaseConnection)
   };
 };
 

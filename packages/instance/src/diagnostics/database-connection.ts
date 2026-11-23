@@ -18,12 +18,6 @@ export interface DatabaseConnectionInfo {
   ports: string[];
   database?: string;
   isConnected: boolean;
-  /**
-   * Bytes of the source database's log (Postgres WAL, MySQL binlog) the active sync config hasn't
-   * replicated yet. The Service reports none for other source databases, without an active sync
-   * config, or when it can't read the source.
-   */
-  unreplicatedLogBytes?: number;
 }
 
 interface DatabaseType {

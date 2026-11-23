@@ -16,6 +16,11 @@ export type SyncConfigStatusInfo = {
    * carried changes. Every source database reports it the same way, so an idle source reads old.
    */
   lastChangeReplicatedAt?: string;
+  /**
+   * Bytes of the source database's log (Postgres WAL, MySQL binlog) this version hasn't replicated
+   * yet. The Service reports none for other source databases, or when it can't read the source.
+   */
+  unreplicatedLogBytes?: number;
   errors: DiagnosticsError[];
   hasErrors: boolean;
   allWarnings: boolean;

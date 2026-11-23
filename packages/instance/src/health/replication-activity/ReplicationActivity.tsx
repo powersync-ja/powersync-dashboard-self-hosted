@@ -4,10 +4,19 @@
  *
  * Reads the last checkpoint that carried changes, which every source database reports the same
  * way. It is activity, not health: an idle source database legitimately reads old, so there are no
- * thresholds or colours here. The Service raises its own issues when replication stalls.
+ * thresholds or colours here. The Service raises its own issues when replication stalls. For
+ * Postgres and MySQL it adds how much of the source database's log is still unreplicated.
  */
 
-import { CardRowsSkeleton, EmptyData, TimestampInfo } from '@powersync-dashboard/ui';
+import {
+  CardRowsSkeleton,
+  EmptyData,
+  formatBytes,
+  TimestampInfo,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@powersync-dashboard/ui';
 import { useEffect, useReducer, type ReactNode } from 'react';
 import { useDiagnosticsView } from '../../diagnostics/diagnostics-query';
 import { DiagnosticsErrorAlert } from '../DiagnosticsErrorAlert';
@@ -31,7 +40,7 @@ function useNow(intervalMs: number) {
 }
 
 interface ActivityRowProps {
-  label: string;
+  label: ReactNode;
   children: ReactNode;
 }
 
@@ -45,14 +54,44 @@ function ActivityRow({ label, children }: ActivityRowProps) {
   );
 }
 
+/** What each source database calls the log the Service replicates from; others report no bytes. */
+const LOG_NAMES: Record<string, { label: string; description: string }> = {
+  PostgreSQL: { label: 'WAL', description: 'WAL (write-ahead log)' },
+  MySQL: { label: 'Binlog', description: 'binlog' }
+};
+const FALLBACK_LOG_NAME = { label: 'Log', description: 'log' };
+
+interface UnreplicatedLogLabelProps {
+  sourceType?: string;
+}
+
+/**
+ * Named after the source database's log, never "lag", so the bytes aren't read as Cloud's
+ * replication lag in seconds.
+ */
+function UnreplicatedLogLabel({ sourceType }: UnreplicatedLogLabelProps) {
+  const logName = (sourceType && LOG_NAMES[sourceType]) || FALLBACK_LOG_NAME;
+  return (
+    <Tooltip>
+      <TooltipTrigger className="cursor-help border-b border-dashed border-current text-left">
+        Unreplicated {logName.label}
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>Bytes of the source database’s {logName.description} that PowerSync hasn’t replicated yet.</p>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export interface ReplicationActivityProps {
   /** Says when data will appear, shown when no sync config is active or deploying */
   emptyDescription?: string;
 }
 
 /**
- * The replication phase and when the latest change from the source database was replicated. Reads
- * the active sync config, or the deploying one before any is active (its initial snapshot).
+ * The replication phase, when the latest change from the source database was replicated and, when
+ * the Service reports it, the bytes of its log not yet replicated. Reads the active sync config, or
+ * the deploying one before any is active (its initial snapshot).
  */
 export function ReplicationActivity({ emptyDescription }: ReplicationActivityProps) {
   const view = useDiagnosticsView();
@@ -78,7 +117,9 @@ export function ReplicationActivity({ emptyDescription }: ReplicationActivityPro
   if (!version) {
     return <EmptyData description={emptyDescription} />;
   }
-  const { isInitialReplicationDone, lastChangeReplicatedAt } = version;
+  const { isInitialReplicationDone, lastChangeReplicatedAt, unreplicatedLogBytes } = version;
+  // The Service replicates from one source database connection.
+  const sourceType = view.summary.databaseConnections[0]?.type;
 
   return (
     <div className="flex flex-1 flex-col" data-testid="replication-activity">
@@ -96,6 +137,11 @@ export function ReplicationActivity({ emptyDescription }: ReplicationActivityPro
             NO_VALUE
           )}
         </ActivityRow>
+        {unreplicatedLogBytes !== undefined && (
+          <ActivityRow label={<UnreplicatedLogLabel sourceType={sourceType} />}>
+            {formatBytes(unreplicatedLogBytes)}
+          </ActivityRow>
+        )}
       </dl>
     </div>
   );

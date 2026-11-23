@@ -110,7 +110,7 @@ describe('Health', () => {
     expect(activity.getByText('4m 30s ago')).toBeInTheDocument();
   });
 
-  it('shows the WAL the active sync config hasn’t replicated on the source database connection', async () => {
+  it('shows the WAL the active sync config hasn’t replicated under replication activity', async () => {
     server.use(
       onDiagnostics(() =>
         serviceData(
@@ -123,7 +123,8 @@ describe('Health', () => {
     renderApp('/instance/health');
 
     expect(await screen.findByText('Unreplicated WAL')).toBeInTheDocument();
-    expect(within(card('Source Database Connection')).getByText('2.5 MB')).toBeInTheDocument();
+    expect(within(card('Replication Activity')).getByText('2.5 MB')).toBeInTheDocument();
+    expect(within(card('Source Database Connection')).queryByText('2.5 MB')).not.toBeInTheDocument();
   });
 
   it('says when replication activity will appear while no sync config is deployed', async () => {

@@ -40,6 +40,11 @@ RUN DASHBOARD_VERSION="$VERSION" pnpm --filter @powersync-dashboard/self-hosted 
 FROM nginx:1.31.9-alpine AS production
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
+# The pinned tag only moves when Docker rebuilds it, which lags Alpine's security fixes. Upgrade
+# the OS packages (openssl, zlib, musl, ...) on every build; nginx itself stays at the pinned
+# version, because the base image installs it from nginx.org's repo without keeping that repo.
+RUN apk upgrade --no-cache
+
 # The base image's entrypoint renders templates into /etc/nginx/conf.d as root; this image renders
 # its own config into /tmp/nginx instead, so start from an empty conf.d.
 RUN rm -f /etc/nginx/conf.d/*.conf

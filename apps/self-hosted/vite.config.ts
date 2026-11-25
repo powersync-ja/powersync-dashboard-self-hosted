@@ -79,8 +79,9 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       // Only the Sync Config editor's YAML worker (a `?worker` import) imports this, so the startup scan misses it,
       // and finding it on the first visit re-bundles the dependencies under a page that is still loading them
-      // (a 504 on a chunk).
-      include: ['monaco-yaml/yaml.worker.js']
+      // (a 504 on a chunk). Only @powersync-dashboard/instance depends on monaco-yaml, so the app can't resolve it
+      // directly: the `>` resolves it from there.
+      include: ['@powersync-dashboard/instance > monaco-yaml/yaml.worker.js']
     },
     build: {
       target: 'es2022',

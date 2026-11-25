@@ -5,7 +5,8 @@ import {
   Button,
   Collapsible,
   CollapsibleContent,
-  CollapsibleTrigger
+  CollapsibleTrigger,
+  RelativeTime
 } from '@powersync-dashboard/ui';
 import { ChevronDown, ExternalLink, Info, TriangleAlert } from 'lucide-react';
 import { UPDATE_SYNC_CONFIG_DOCS_URL } from '~/config/docs-links';
@@ -24,10 +25,15 @@ const DocsLink = () => (
 
 interface SyncConfigManagementNoteProps {
   management: SyncConfigManagement;
+  /** When the current draft was copied or downloaded, or `null` when it hasn't been since it changed */
+  draftExportedAt?: Date | null;
 }
 
-/** Explains why Deploy is unavailable and how Sync Config gets to the Service instead. */
-export function SyncConfigManagementNote({ management }: SyncConfigManagementNoteProps) {
+/**
+ * Explains why Deploy is unavailable and how Sync Config gets to the Service instead, and, once the
+ * draft is exported, that it is waiting for the Service to run it.
+ */
+export function SyncConfigManagementNote({ management, draftExportedAt = null }: SyncConfigManagementNoteProps) {
   if (management === 'api') {
     return null;
   }
@@ -37,19 +43,28 @@ export function SyncConfigManagementNote({ management }: SyncConfigManagementNot
         <Info />
         <AlertDescription>
           <Collapsible className="w-full">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <p>
+            <div className="flex items-start justify-between gap-x-4">
+              <p className="min-w-0 flex-1">
                 <span className="font-medium text-foreground">
                   Defined in the Service configuration (config-managed).
                 </span>{' '}
-                To apply a draft, copy its YAML to where your Service configuration defines Sync Config. Then restart
-                the Service.
+                {draftExportedAt ? (
+                  <>
+                    Draft exported <RelativeTime timestamp={draftExportedAt} />. Once it is in your Service
+                    configuration, restart the Service. The draft clears when the Service runs it.
+                  </>
+                ) : (
+                  <>
+                    To apply a draft, copy its YAML to where your Service configuration defines Sync Config. Then
+                    restart the Service.
+                  </>
+                )}
               </p>
               <CollapsibleTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  className="text-muted-foreground hover:text-foreground [&[data-state=open]>svg]:rotate-180"
+                  className="shrink-0 text-muted-foreground hover:text-foreground [&[data-state=open]>svg]:rotate-180"
                   aria-label="How to Deploy From the Dashboard">
                   <ChevronDown />
                 </Button>

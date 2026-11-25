@@ -480,6 +480,77 @@ describe('useSyncConfigEditor', () => {
     });
   });
 
+  describe('clearing a draft the instance runs', () => {
+    it('clears a draft the instance already runs when it opens, ignoring how the YAML was carried', async () => {
+      // As read back from a `content: |` block in a configuration file: CRLF, trailing spaces, one newline.
+      const carried = `${PERSISTED.trimEnd().replace(/\n/g, '  \r\n')}\r\n\r\n`;
+      const instanceData = createInstance({ syncConfig: deployed(carried), draft: persistedDraft() });
+
+      const { result } = await renderEditor(instanceData);
+      await settle();
+
+      expect(instanceData.storedDraft).toBeNull();
+      expect(result.current.hasDraft).toBe(false);
+      expect(result.current.mode).toBe('view');
+    });
+
+    it('clears the draft once the instance starts running it', async () => {
+      const instanceData = createInstance({ syncConfig: deployed(), draft: persistedDraft() });
+      const { result } = await renderEditor(instanceData);
+      expect(result.current.hasDraft).toBe(true);
+
+      act(() => {
+        instanceData.setSyncConfig(deployed(PERSISTED));
+      });
+      await settle();
+      await settle();
+
+      expect(instanceData.storedDraft).toBeNull();
+      expect(result.current.hasDraft).toBe(false);
+      expect(result.current.displayContent).toBe(PERSISTED);
+    });
+
+    it('keeps a draft that differs from what the instance runs, even only in a comment', async () => {
+      const instanceData = createInstance({
+        syncConfig: deployed(),
+        draft: persistedDraft(`# Applied by hand\n${DEPLOYED}`)
+      });
+
+      const { result } = await renderEditor(instanceData);
+      await settle();
+
+      expect(result.current.hasDraft).toBe(true);
+      expect(instanceData.draftWrites).toEqual([]);
+    });
+
+    it('keeps a draft edited back to the deployed content while editing', async () => {
+      const instanceData = createInstance({ syncConfig: deployed(), draft: persistedDraft() });
+      const { result } = await renderEditor(instanceData);
+      act(() => {
+        result.current.setMode('edit');
+        result.current.saveDraft(DEPLOYED);
+      });
+      await waitForTypingToPause();
+      await settle();
+
+      expect(instanceData.storedDraft?.content).toBe(DEPLOYED);
+      expect(result.current.mode).toBe('edit');
+    });
+
+    it('leaves the draft alone without the capability to edit it', async () => {
+      const instanceData = createInstance({
+        syncConfig: deployed(PERSISTED),
+        draft: persistedDraft(),
+        capabilities: { editSyncConfig: { status: 'unavailable', reason: 'Not allowed' } }
+      });
+
+      await renderEditor(instanceData);
+      await settle();
+
+      expect(instanceData.storedDraft?.content).toBe(PERSISTED);
+    });
+  });
+
   describe('navigation and instance switching', () => {
     it('saves an edit still waiting for typing to pause when the editor closes', async () => {
       const instanceData = createInstance({ syncConfig: deployed(), draft: persistedDraft() });

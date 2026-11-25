@@ -14,11 +14,16 @@ import { useServiceConnection } from '~/service/ServiceConnection';
 import { EmptySyncConfigNote } from './EmptySyncConfigNote';
 import { SyncConfigExportActions } from './SyncConfigExportActions';
 import { SyncConfigManagementNote } from './SyncConfigManagementNote';
+import { useSyncConfigExport } from './useSyncConfigExport';
 
 export function SyncConfigPage() {
   const syncConfigFormat = useSyncConfigFormat();
   const { status } = useServiceConnection();
   const editor = useSyncConfigEditor();
+  const { exportedAt, recordExport } = useSyncConfigExport({
+    draftContent: editor.draftContent,
+    hasReadDraft: !editor.isLoading && !editor.error
+  });
   const management = status.syncConfigManagement;
   const term = syncConfigTerm(syncConfigFormat);
   // A failed read is not an empty instance.
@@ -30,7 +35,7 @@ export function SyncConfigPage() {
       title={term}
       description="Define which data from your source database syncs to which users."
       docsUrl={syncConfigDocsUrl(syncConfigFormat)}>
-      <SyncConfigManagementNote management={management} />
+      <SyncConfigManagementNote management={management} draftExportedAt={exportedAt} />
       {editor.error && (
         <Alert variant="destructive" role="alert">
           <CircleAlert />
@@ -45,10 +50,12 @@ export function SyncConfigPage() {
             takes Deploy's place; an unknown mode keeps Deploy, disabled with its reason. */}
         <SyncConfigEditorPanel
           editor={editor}
-          deployAction={management === 'config' ? <SyncConfigExportActions editor={editor} /> : undefined}
+          deployAction={
+            management === 'config' ? <SyncConfigExportActions editor={editor} onExport={recordExport} /> : undefined
+          }
           actions={
             management === 'unknown' && editor.mode === 'edit' ? (
-              <SyncConfigExportActions editor={editor} variant="outline" />
+              <SyncConfigExportActions editor={editor} variant="outline" onExport={recordExport} />
             ) : undefined
           }
         />

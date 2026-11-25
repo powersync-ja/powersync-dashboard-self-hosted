@@ -2,6 +2,7 @@ import { buildSyncConfigDiagnostics } from '@powersync-dashboard/instance/testin
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { exportStorageKey } from '~/components/sync-config/useSyncConfigExport';
 import { draftStorageKey } from '~/service/browser-draft-store';
 import { UNKNOWN_MANAGEMENT_DEPLOY_REASON } from '~/service/service-capabilities';
 import { SELF_HOSTED_INSTANCE_ID } from '~/service/service-instance-data';
@@ -227,6 +228,58 @@ describe('Sync Config page', () => {
       await expect(readBlob(createObjectURL.mock.calls[0]![0])).resolves.toBe(EDITED);
       expect(downloads).toEqual(['sync-config.yaml']);
       click.mockRestore();
+    });
+
+    it('keeps an exported draft until the Service runs it, then clears it', async () => {
+      arrangeService({ mode: 'config' });
+      const { user, storage, queryClient } = renderApp('/instance/sync-streams');
+      await editTo(user, EDITED);
+
+      await user.click(screen.getByRole('button', { name: 'Copy YAML' }));
+
+      expect(await screen.findByText(/Draft exported/)).toBeInTheDocument();
+      expect(screen.getByText(/The draft clears when the Service runs it/)).toBeInTheDocument();
+      expect(storedDraft(storage), 'an export is not yet applied').toBe(EDITED);
+
+      // The person pastes it into the Service configuration and restarts the Service.
+      arrangeService({ mode: 'config', active: EDITED.replace(/\n/g, '\r\n') });
+      await queryClient.invalidateQueries();
+
+      await waitFor(() => expect(storedDraft(storage)).toBeNull());
+      expect(await screen.findByText('Draft cleared')).toBeInTheDocument();
+      expect(screen.queryByText(/Draft exported/)).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(storage.getItem(exportStorageKey(SELF_HOSTED_INSTANCE_ID)), 'the export goes with the draft').toBeNull()
+      );
+    });
+
+    it('keeps the export record while the draft is still being read', async () => {
+      arrangeService({ mode: 'config' });
+      const storage = new MemoryStorage();
+      storage.setItem(DRAFT_KEY, JSON.stringify({ content: EDITED }));
+      storage.setItem(
+        exportStorageKey(SELF_HOSTED_INSTANCE_ID),
+        JSON.stringify({ content: EDITED, exportedAt: new Date().toISOString() })
+      );
+
+      renderApp('/instance/sync-streams', { storage });
+
+      expect(await screen.findByText(/Draft exported/)).toBeInTheDocument();
+      expect(storage.getItem(exportStorageKey(SELF_HOSTED_INSTANCE_ID))).not.toBeNull();
+    });
+
+    it('no longer calls the draft exported once it is edited again', async () => {
+      arrangeService({ mode: 'config' });
+      const { user, storage } = renderApp('/instance/sync-streams');
+      await editTo(user, EDITED);
+      await user.click(screen.getByRole('button', { name: 'Copy YAML' }));
+      expect(await screen.findByText(/Draft exported/)).toBeInTheDocument();
+
+      fireEvent.change(editor(), { target: { value: `${EDITED}# more\n` } });
+
+      await waitFor(() => expect(storedDraft(storage)).toBe(`${EDITED}# more\n`));
+      expect(screen.queryByText(/Draft exported/)).not.toBeInTheDocument();
+      expect(screen.getByText(/To apply a draft, copy its YAML/)).toBeInTheDocument();
     });
   });
 

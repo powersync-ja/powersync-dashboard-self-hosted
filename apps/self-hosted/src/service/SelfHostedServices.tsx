@@ -16,6 +16,8 @@ export interface SelfHostedServices {
   clientUrl: string;
   /** Whether the app runs below the Minimum Service Version, from runtime configuration */
   skipServiceVersionCheck: boolean;
+  /** Where this browser keeps what the dashboard remembers; `undefined` keeps it in memory */
+  storage?: Storage;
 }
 
 export interface SelfHostedServicesOptions {
@@ -46,7 +48,8 @@ export const createSelfHostedServices = ({
     loadSyncRulesMigrator
   }),
   clientUrl,
-  skipServiceVersionCheck
+  skipServiceVersionCheck,
+  storage
 });
 
 const SelfHostedServicesContext = createContext<SelfHostedServices | undefined>(undefined);

@@ -26,6 +26,8 @@ import { errorMessageOr } from '../../instance-data/error-message';
 import { useInstanceAction } from '../../instance-data/useInstanceAction';
 import { useIsMountedRef } from './useIsMountedRef';
 import { useSyncConfigFormat } from '../data/sync-config-query';
+import { syncConfigTerm } from '../terminology';
+import { isSameSyncConfig } from './is-same-sync-config';
 import { type SyncConfigDocument, useSyncConfigDocument } from './useSyncConfigDocument';
 
 export interface SyncConfigEditor extends Omit<SyncConfigDocument, 'openDraft'> {
@@ -36,6 +38,10 @@ export interface SyncConfigEditor extends Omit<SyncConfigDocument, 'openDraft'> 
   /**
    * Cancels pending saves, deletes the draft and its validation result, and returns to the
    * deployed sync config. Requires the `editSyncConfig` capability.
+   *
+   * The editor also does this by itself when the instance starts running the draft — on opening,
+   * or when the deployed sync config changes — however it got there: deployed here, deployed
+   * elsewhere, or applied through the instance's own configuration.
    */
   discardDraft: () => Promise<void>;
   /** Switches mode. Editing and comparing require the `editSyncConfig` capability. */
@@ -105,6 +111,9 @@ interface ValidationRun {
 
 const SKIPPED = { status: 'skipped' } as const;
 
+/** No deployed sync config has been checked against the draft yet. */
+const UNCHECKED = Symbol('unchecked');
+
 const describeDeploymentFailure = (error: unknown) =>
   errorMessageOr(error, 'The deployment was not accepted. Please try again.');
 
@@ -124,6 +133,9 @@ export function useSyncConfigEditor(): SyncConfigEditor {
   const isDeploying = useIsMutating({ mutationKey: instanceDataKeys.action(instanceData.instanceId, 'deploy') }) > 0;
   const { openDraft, ...document } = useSyncConfigDocument({ isDeploying });
   const {
+    isLoading,
+    error,
+    draftContent,
     deployedContent,
     hasDeployed,
     flushDraft: flushDocumentDraft,
@@ -233,6 +245,44 @@ export function useSyncConfigEditor(): SyncConfigEditor {
     }
     return outcome;
   });
+
+  // A draft the instance already runs carries no work: it reached the instance, by a deploy from
+  // anywhere or through the instance's own configuration. Checked only when the deployed sync config
+  // is first read or changes, never on an edit, so editing back to the deployed content keeps the
+  // draft open. A deployment from this editor clears its own draft.
+  const checkedDeployedContentRef = useRef<string | null | typeof UNCHECKED>(UNCHECKED);
+  useEffect(() => {
+    if (isLoading || error || isDeploying || !canEdit) {
+      return;
+    }
+    if (checkedDeployedContentRef.current === deployedContent) {
+      return;
+    }
+    checkedDeployedContentRef.current = deployedContent;
+    if (deployedContent === null || draftContent === null || !isSameSyncConfig(draftContent, deployedContent)) {
+      return;
+    }
+    // Conditional, so edits made since the draft was read are kept.
+    void discardDocumentDraft({ ifContent: draftContent }).then(() => {
+      if (!isMountedRef.current) {
+        return;
+      }
+      setValidationResult(null);
+      toast.success('Draft cleared', {
+        description: `It matches the deployed ${syncConfigTerm(syncConfigFormat)}.`
+      });
+    });
+  }, [
+    canEdit,
+    deployedContent,
+    discardDocumentDraft,
+    draftContent,
+    error,
+    isDeploying,
+    isLoading,
+    isMountedRef,
+    syncConfigFormat
+  ]);
 
   // The migrator loads on demand; the migration is only offered once it has.
   useEffect(() => {

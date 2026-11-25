@@ -16,26 +16,37 @@ import { downloadYaml } from './sync-config-export';
 /** Matches the editor's own action tooltips. */
 const TOOLTIP_DELAY_MS = 300;
 
+/** What to do with an export, and that the draft clears by itself once it is applied */
+const APPLY_EXPORT_DESCRIPTION =
+  'Put it in the Service configuration and restart the Service. The draft clears once the Service runs it.';
+
 interface SyncConfigExportActionsProps {
   editor: SyncConfigEditor;
   /** `default` when exporting is how Sync Config reaches the Service, in place of Deploy */
   variant?: 'default' | 'outline';
+  /** Called with the content once it has been copied or downloaded */
+  onExport?: (content: string) => void;
 }
 
 /**
  * Copy YAML, with Download YAML in its menu, for a draft that reaches the Service by hand. Both take
  * the draft including edits not yet saved.
  */
-export function SyncConfigExportActions({ editor, variant = 'default' }: SyncConfigExportActionsProps) {
+export function SyncConfigExportActions({ editor, variant = 'default', onExport }: SyncConfigExportActionsProps) {
   const handleCopy = () => {
     // Handed over as a promise: Safari only copies within the click, before any await.
-    void copyToClipboard(editor.flushDraft(), () => {
-      toast.success('YAML copied', { description: 'Paste it into the Service configuration.' });
+    const content = editor.flushDraft();
+    void copyToClipboard(content, () => {
+      void content.then((copied) => onExport?.(copied));
+      toast.success('YAML copied', { description: APPLY_EXPORT_DESCRIPTION });
     });
   };
 
   const handleDownload = async () => {
-    downloadYaml(await editor.flushDraft());
+    const content = await editor.flushDraft();
+    downloadYaml(content);
+    onExport?.(content);
+    toast.success('YAML downloaded', { description: APPLY_EXPORT_DESCRIPTION });
   };
 
   return (

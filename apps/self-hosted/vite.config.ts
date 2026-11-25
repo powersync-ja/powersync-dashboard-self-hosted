@@ -76,6 +76,12 @@ export default defineConfig(({ mode }) => {
     resolve: {
       dedupe: ['react', 'react-dom']
     },
+    optimizeDeps: {
+      // Only the Sync Config editor's YAML worker (a `?worker` import) imports this, so the startup scan misses it,
+      // and finding it on the first visit re-bundles the dependencies under a page that is still loading them
+      // (a 504 on a chunk).
+      include: ['monaco-yaml/yaml.worker.js']
+    },
     build: {
       target: 'es2022',
       // Monaco is bundled rather than fetched from a CDN, so the editor is one large chunk.

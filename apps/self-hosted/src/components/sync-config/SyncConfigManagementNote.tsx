@@ -18,7 +18,7 @@ const DocsLink = () => (
     href={UPDATE_SYNC_CONFIG_DOCS_URL}
     target="_blank"
     rel="noopener noreferrer">
-    Updating Sync Config
+    Update Sync Streams
     <ExternalLink className="size-3" />
   </a>
 );
@@ -40,8 +40,11 @@ export function SyncConfigManagementNote({ management }: SyncConfigManagementNot
           <Collapsible className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <p>
-                <span className="font-medium text-foreground">Config-managed.</span> To apply a draft, copy its YAML
-                into the Service configuration’s <InlineCode>sync_config</InlineCode>, then restart the Service.
+                <span className="font-medium text-foreground">
+                  Defined in the Service configuration (config-managed).
+                </span>{' '}
+                To apply a draft, copy its YAML to where your Service configuration defines Sync Config. Then restart
+                the Service.
               </p>
               <CollapsibleTrigger asChild>
                 <Button
@@ -55,8 +58,8 @@ export function SyncConfigManagementNote({ management }: SyncConfigManagementNot
             </div>
             <CollapsibleContent>
               <p className="pt-2">
-                To deploy Sync Config from the dashboard, remove <InlineCode>sync_config</InlineCode> from the Service
-                configuration and restart the Service: it then accepts deployments through its API. See <DocsLink />.
+                To deploy from the dashboard instead, remove the Sync Config from the Service configuration and restart
+                the Service. It then accepts Sync Config deployments through its API. See <DocsLink />.
               </p>
             </CollapsibleContent>
           </Collapsible>

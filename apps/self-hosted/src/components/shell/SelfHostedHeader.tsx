@@ -1,5 +1,6 @@
 import { Badge, POWERSYNC_HELP_LINKS, ShellHeader, ShellHelpMenu, type HelpLink } from '@powersync-dashboard/ui';
 import { Link } from '@tanstack/react-router';
+import { clientHost } from '~/config/runtime-config';
 import { useSelfHostedServices } from '~/service/SelfHostedServices';
 import { ConnectionIndicator } from './ConnectionIndicator';
 import { PreferencesDropdown } from './PreferencesDropdown';
@@ -15,13 +16,7 @@ const HELP_LINK_GROUPS: HelpLink[][] = [
 ];
 
 /** The host clients connect to names the instance; the dashboard knows no other name for it. */
-const describeInstance = (clientUrl: string) => {
-  try {
-    return new URL(clientUrl).host;
-  } catch {
-    return 'PowerSync Service';
-  }
-};
+const describeInstance = (clientUrl: string) => clientHost(clientUrl) || 'PowerSync Service';
 
 /** Logo and the one instance, then help and preferences. No organizations, projects or signed-in user. */
 export function SelfHostedHeader() {

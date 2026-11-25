@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readRuntimeConfig } from '~/config/runtime-config';
+import { documentTitle, readRuntimeConfig } from '~/config/runtime-config';
 
 describe('Runtime configuration', () => {
   it('reads the public client URL the container wrote', () => {
@@ -38,5 +38,17 @@ describe('Runtime configuration', () => {
       clientUrl: 'https://sync.example.com',
       skipServiceVersionCheck: false
     });
+  });
+});
+
+describe('Document title', () => {
+  it('leads with the client URL’s host, as the header shows it', () => {
+    expect(documentTitle({ clientUrl: 'https://sync.example.com:8443/path' })).toBe(
+      'sync.example.com:8443 | PowerSync Dashboard'
+    );
+  });
+
+  it('names only the dashboard without a client URL', () => {
+    expect(documentTitle({ clientUrl: '' })).toBe('PowerSync Dashboard');
   });
 });

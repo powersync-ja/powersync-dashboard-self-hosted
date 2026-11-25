@@ -45,3 +45,20 @@ export const readRuntimeConfig = (value: unknown): RuntimeConfig => {
     skipServiceVersionCheck: parsed.data.skipServiceVersionCheck
   };
 };
+
+/** The host clients connect to, which names the instance; empty when the client URL isn't configured. */
+export const clientHost = (clientUrl: string): string => {
+  try {
+    return new URL(clientUrl).host;
+  } catch {
+    return '';
+  }
+};
+
+const DASHBOARD_NAME = 'PowerSync Dashboard';
+
+/** The browser tab's title: the instance's name leads when the client URL is configured. */
+export const documentTitle = ({ clientUrl }: Pick<RuntimeConfig, 'clientUrl'>): string => {
+  const host = clientHost(clientUrl);
+  return host ? `${host} | ${DASHBOARD_NAME}` : DASHBOARD_NAME;
+};

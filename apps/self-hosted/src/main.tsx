@@ -3,13 +3,14 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { createQueryClient } from '~/config/query-client';
-import { readRuntimeConfig } from '~/config/runtime-config';
+import { documentTitle, readRuntimeConfig } from '~/config/runtime-config';
 import { routeTree } from '~/routeTree.gen';
 import { getBrowserStorage } from '~/service/browser-draft-store';
 import { createSelfHostedServices, SelfHostedServicesProvider } from '~/service/SelfHostedServices';
 import { loadSyncRulesMigrator } from '~/service/sync-rules-migrator';
 
 const { clientUrl, skipServiceVersionCheck } = readRuntimeConfig(window.__POWERSYNC_DASHBOARD_CONFIG__);
+document.title = documentTitle({ clientUrl });
 const services = createSelfHostedServices({
   clientUrl,
   skipServiceVersionCheck,

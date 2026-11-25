@@ -5,8 +5,7 @@ import {
   Button,
   Collapsible,
   CollapsibleContent,
-  CollapsibleTrigger,
-  InlineCode
+  CollapsibleTrigger
 } from '@powersync-dashboard/ui';
 import { ChevronDown, ExternalLink, Info, TriangleAlert } from 'lucide-react';
 import { UPDATE_SYNC_CONFIG_DOCS_URL } from '~/config/docs-links';

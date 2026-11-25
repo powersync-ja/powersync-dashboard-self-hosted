@@ -182,10 +182,10 @@ describe('Sync Config page', () => {
       server.use(onDeploy(deploy));
       const { user } = renderApp('/instance/sync-streams');
 
-      expect(await screen.findByText('Config-managed.')).toBeInTheDocument();
+      expect(await screen.findByText('Defined in the Service configuration (config-managed).')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'How to Deploy From the Dashboard' }));
-      expect(screen.getByText(/accepts deployments through its API/).textContent).toMatch(
-        /To deploy Sync Config from the dashboard, remove sync_config/
+      expect(screen.getByText(/accepts Sync Config deployments through its API/).textContent).toMatch(
+        /To deploy from the dashboard instead, remove the Sync Config/
       );
       await editTo(user, EDITED);
 

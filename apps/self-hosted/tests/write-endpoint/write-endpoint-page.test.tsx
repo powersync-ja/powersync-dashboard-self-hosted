@@ -1,13 +1,17 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { renderApp } from '../lib/render-app';
-import { onDiagnostics, server, serviceData, supportedDiagnostics } from '../lib/service-mocks';
+import { onCurrentSyncConfig, onDiagnostics, server, serviceData, supportedDiagnostics } from '../lib/service-mocks';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-const arrangeService = () => server.use(onDiagnostics(() => serviceData(supportedDiagnostics())));
+const arrangeService = () =>
+  server.use(
+    onDiagnostics(() => serviceData(supportedDiagnostics())),
+    onCurrentSyncConfig(() => serviceData({ current: { content: 'streams: {}' }, next: null }))
+  );
 
 /** The connector, as the code viewer shows it. */
 const connectorFile = () =>

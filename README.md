@@ -17,7 +17,8 @@ apps/
 └── self-hosted/              # The Self-hosted Dashboard (Vite SPA) and its Docker image
 packages/
 ├── ui/                       # Shared UI components (shadcn/ui)
-├── instance/                 # The instance pages: health, sync config, client SDK setup
+├── instance/                 # Shared instance features, including Sync Test
+├── diagnostics-ui/           # Embedded PowerSync DevTools and its Vite plugin
 ├── eslint-config/            # Shared ESLint configuration
 └── typescript-config/        # Shared TypeScript configuration
 ```

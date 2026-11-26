@@ -1,0 +1,37 @@
+{
+  "name": "@powersync-dashboard/diagnostics-ui",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/vite.ts",
+    "./frame": "./src/DiagnosticsFrame.tsx"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write . --ignore-path .prettierignore",
+    "format:check": "prettier --check . --ignore-path .prettierignore",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf node_modules",
+    "clean:turbo": "rm -rf .turbo node_modules"
+  },
+  "dependencies": {
+    "@powersync-dashboard/ui": "workspace:*",
+    "@powersync/diagnostics": "^0.1.1"
+  },
+  "devDependencies": {
+    "@powersync-dashboard/eslint-config": "workspace:*",
+    "@powersync-dashboard/typescript-config": "workspace:*",
+    "@types/node": "^22.19.17",
+    "@types/react": "^19.2.14",
+    "react": "^19.2.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.2"
+  },
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "react": "^19.2.5"
+  }
+}

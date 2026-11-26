@@ -16,6 +16,7 @@ import { Route as InstanceClientSdkSetupRouteImport } from './routes/instance/cl
 import { Route as InstanceHealthRouteImport } from './routes/instance/health'
 import { Route as InstanceSettingsRouteImport } from './routes/instance/settings'
 import { Route as InstanceSyncStreamsRouteImport } from './routes/instance/sync-streams'
+import { Route as InstanceSyncTestRouteImport } from './routes/instance/sync-test'
 import { Route as InstanceWriteEndpointRouteImport } from './routes/instance/write-endpoint'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const InstanceSyncStreamsRoute = InstanceSyncStreamsRouteImport.update({
   path: '/sync-streams',
   getParentRoute: () => InstanceRoute,
 } as any)
+const InstanceSyncTestRoute = InstanceSyncTestRouteImport.update({
+  id: '/sync-test',
+  path: '/sync-test',
+  getParentRoute: () => InstanceRoute,
+} as any)
 const InstanceWriteEndpointRoute = InstanceWriteEndpointRouteImport.update({
   id: '/write-endpoint',
   path: '/write-endpoint',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/instance/health': typeof InstanceHealthRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
+  '/instance/sync-test': typeof InstanceSyncTestRoute
   '/instance/write-endpoint': typeof InstanceWriteEndpointRoute
   '/instance/': typeof InstanceIndexRoute
 }
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/instance/health': typeof InstanceHealthRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
+  '/instance/sync-test': typeof InstanceSyncTestRoute
   '/instance/write-endpoint': typeof InstanceWriteEndpointRoute
   '/instance': typeof InstanceIndexRoute
 }
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/instance/health': typeof InstanceHealthRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
+  '/instance/sync-test': typeof InstanceSyncTestRoute
   '/instance/write-endpoint': typeof InstanceWriteEndpointRoute
   '/instance/': typeof InstanceIndexRoute
 }
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/instance/health'
     | '/instance/settings'
     | '/instance/sync-streams'
+    | '/instance/sync-test'
     | '/instance/write-endpoint'
     | '/instance/'
   fileRoutesByTo: FileRoutesByTo
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/instance/health'
     | '/instance/settings'
     | '/instance/sync-streams'
+    | '/instance/sync-test'
     | '/instance/write-endpoint'
     | '/instance'
   id:
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/instance/health'
     | '/instance/settings'
     | '/instance/sync-streams'
+    | '/instance/sync-test'
     | '/instance/write-endpoint'
     | '/instance/'
   fileRoutesById: FileRoutesById
@@ -177,6 +189,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstanceSyncStreamsRouteImport
       parentRoute: typeof InstanceRoute
     }
+    '/instance/sync-test': {
+      id: '/instance/sync-test'
+      path: '/sync-test'
+      fullPath: '/instance/sync-test'
+      preLoaderRoute: typeof InstanceSyncTestRouteImport
+      parentRoute: typeof InstanceRoute
+    }
     '/instance/write-endpoint': {
       id: '/instance/write-endpoint'
       path: '/write-endpoint'
@@ -192,6 +211,7 @@ interface InstanceRouteChildren {
   InstanceHealthRoute: typeof InstanceHealthRoute
   InstanceSettingsRoute: typeof InstanceSettingsRoute
   InstanceSyncStreamsRoute: typeof InstanceSyncStreamsRoute
+  InstanceSyncTestRoute: typeof InstanceSyncTestRoute
   InstanceWriteEndpointRoute: typeof InstanceWriteEndpointRoute
   InstanceIndexRoute: typeof InstanceIndexRoute
 }
@@ -201,6 +221,7 @@ const InstanceRouteChildren: InstanceRouteChildren = {
   InstanceHealthRoute: InstanceHealthRoute,
   InstanceSettingsRoute: InstanceSettingsRoute,
   InstanceSyncStreamsRoute: InstanceSyncStreamsRoute,
+  InstanceSyncTestRoute: InstanceSyncTestRoute,
   InstanceWriteEndpointRoute: InstanceWriteEndpointRoute,
   InstanceIndexRoute: InstanceIndexRoute,
 }

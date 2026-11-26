@@ -7,13 +7,13 @@ import { useSyncConfigQuery } from './sync-config-query';
  * that read it. No data until it is read, or while nothing is deployed.
  */
 export function useDeployedSyncConfig() {
-  const { data, isPending } = useSyncConfigQuery();
+  const { data, isPending, isSuccess } = useSyncConfigQuery();
   const definition = data?.active?.content;
   const deployed = useMemo(
     () => (definition?.trim() ? { definition, parsed: parseConfig(definition) } : undefined),
     [definition]
   );
-  return { data: deployed, isPending };
+  return { data: deployed, isPending, isEmpty: isSuccess && !deployed };
 }
 
 /** Null when the YAML doesn't parse, which the readers take as a config that reads nothing. */

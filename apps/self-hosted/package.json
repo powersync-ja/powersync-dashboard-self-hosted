@@ -25,6 +25,7 @@
     "@powersync/sync-config-tools": "^0.1.4",
     "@tanstack/react-query": "^5.99.0",
     "@tanstack/react-router": "^1.170.32",
+    "jwt-decode": "^4.0.0",
     "lucide-react": "^0.577.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
@@ -32,6 +33,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@powersync-dashboard/diagnostics-ui": "workspace:*",
     "@powersync-dashboard/eslint-config": "workspace:*",
     "@powersync-dashboard/typescript-config": "workspace:*",
     "@tailwindcss/vite": "^4.2.2",
@@ -50,6 +52,7 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.2",
     "vite-plugin-node-polyfills": "^0.25.0",
+    "vite-plugin-wasm": "^3.6.0",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^3.2.4"
   }

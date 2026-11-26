@@ -1,0 +1,9 @@
+{
+  "extends": "@powersync-dashboard/typescript-config/tsconfig.react.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": { "@/*": ["../ui/src/*"] }
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
+}

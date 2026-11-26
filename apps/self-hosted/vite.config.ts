@@ -1,3 +1,5 @@
+import { powersyncDiagnosticsUi } from '@powersync-dashboard/diagnostics-ui/vite';
+import wasm from 'vite-plugin-wasm';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -59,6 +61,8 @@ export default defineConfig(({ mode }) => {
         autoCodeSplitting: true
       }),
       react({ babel: { plugins: ['babel-plugin-react-compiler'] } }),
+      powersyncDiagnosticsUi(),
+      wasm(),
       tailwindcss(),
       // The sync config parser (@powersync/service-sync-rules) expects Node's Buffer and process.
       nodePolyfills({
@@ -77,11 +81,8 @@ export default defineConfig(({ mode }) => {
       dedupe: ['react', 'react-dom']
     },
     optimizeDeps: {
-      // Only the Sync Config editor's YAML worker (a `?worker` import) imports this, so the startup scan misses it,
-      // and finding it on the first visit re-bundles the dependencies under a page that is still loading them
-      // (a 504 on a chunk). Only @powersync-dashboard/instance depends on monaco-yaml, so the app can't resolve it
-      // directly: the `>` resolves it from there.
-      include: ['@powersync-dashboard/instance > monaco-yaml/yaml.worker.js']
+      exclude: ['@journeyapps/wa-sqlite', '@powersync/web'],
+      include: ['@powersync-dashboard/instance > @powersync/diagnostics/agent', '@powersync-dashboard/instance > monaco-yaml/yaml.worker.js']
     },
     build: {
       target: 'es2022',
@@ -89,7 +90,8 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 5_000
     },
     worker: {
-      format: 'es'
+      format: 'es',
+      plugins: () => [wasm()]
     },
     server: {
       port: 5174,

@@ -13,7 +13,10 @@
     "./client-sdk-setup": "./src/client-sdk-setup.ts",
     "./write-path": "./src/write-path.ts",
     "./testing": "./src/testing/index.ts",
-    "./testing/contract": "./src/testing/contract.ts"
+    "./testing/contract": "./src/testing/contract.ts",
+    "./sync-test": "./src/sync-test.ts",
+    "./sync-test/parameters": "./src/sync-test/parameters.ts",
+    "./sync-test/database": "./src/sync-test/database.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -27,18 +30,24 @@
     "clean:turbo": "rm -rf .turbo node_modules"
   },
   "dependencies": {
+    "@powersync-dashboard/diagnostics-ui": "workspace:*",
     "@powersync-dashboard/ui": "workspace:*",
+    "@powersync/common": "^2.5.0",
+    "@powersync/diagnostics": "^0.1.1",
     "@powersync/docs-content": "0.0.1",
     "@powersync/service-sync-rules": "0.45.0",
     "@powersync/service-types": "^0.21.0",
+    "@powersync/web": "^2.7.0",
     "lucide-react": "^0.577.0",
     "monaco-editor": "^0.55.1",
     "monaco-yaml": "^5.4.1",
     "sonner": "^1.7.4",
-    "yaml": "^2.8.3"
+    "yaml": "^2.8.3",
+    "zod": "^4.3.6"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.99.0",
+    "@tanstack/react-router": "^1.170.32",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "vitest": "^3.2.4"

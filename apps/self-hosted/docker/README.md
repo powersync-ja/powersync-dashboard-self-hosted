@@ -53,7 +53,7 @@ The container runs as the unprivileged `nginx` user (uid 101) on port 8080 and w
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `POWERSYNC_ADMIN_URL` | Yes | Internal URL of the Service API, e.g. `http://powersync:8080`. Used only by the proxy. |
-| `POWERSYNC_CLIENT_URL` | Yes | Public URL client SDKs connect to. Shown on Client SDK setup. |
+| `POWERSYNC_CLIENT_URL` | Yes | Public URL client SDKs connect to. Used by Client SDK Setup and by Sync Test, which connects from the browser with a client JWT issued by your auth provider. |
 | `POWERSYNC_ADMIN_TOKEN_FILE` | One of these | Path to a file holding the dashboard's Service token (recommended). |
 | `POWERSYNC_ADMIN_TOKEN` | One of these | The token itself. |
 | `POWERSYNC_ADMIN_CA_FILE` | No | CA bundle to verify an `https` Service. Defaults to the system bundle. |

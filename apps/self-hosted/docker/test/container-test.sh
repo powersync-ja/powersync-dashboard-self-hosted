@@ -267,6 +267,14 @@ request GET "$asset"
 expect_status "a built asset is served" 200
 expect_header "a built asset is cached" '^cache-control: public, max-age=31536000, immutable'
 
+request GET /__powersync-diagnostics/index.html
+expect_status "the embedded DevTools page is served" 200
+expect_header "DevTools can be framed by the dashboard" '^x-frame-options: SAMEORIGIN'
+expect_header "DevTools allows only same-origin ancestors" "^content-security-policy: frame-ancestors 'self'"
+
+request GET /__powersync-diagnostics/missing.js
+expect_status "missing DevTools files do not load the SPA" 404
+
 request GET /assets/missing-chunk.js
 expect_status "a missing asset is a 404, not the SPA" 404
 

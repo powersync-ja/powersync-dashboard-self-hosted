@@ -4,9 +4,10 @@
  */
 
 import type { ClientSdkLanguageConfig } from './client-sdk-languages';
+import type { ClientConnectionSnippet } from './data/client-connection-snippets';
 
 export interface ClientSdkSetupFile {
-  id: 'schema' | 'connector';
+  id: 'schema' | ClientConnectionSnippet['kind'];
   label: string;
   code: string;
   /** Monaco language */
@@ -14,14 +15,14 @@ export interface ClientSdkSetupFile {
   filename: string;
 }
 
-/** The generated schema first, then the connector; each only once it has content. */
+/** The generated schema first, then the authenticator or uploader; each only once it has content. */
 export function buildClientSdkSetupFiles({
   schema,
-  connector,
+  connection,
   languageConfig
 }: {
   schema?: { code: string; fileName: string };
-  connector?: string;
+  connection?: { snippet: ClientConnectionSnippet; code: string };
   languageConfig: ClientSdkLanguageConfig;
 }): ClientSdkSetupFile[] {
   const files: ClientSdkSetupFile[] = [];
@@ -34,13 +35,13 @@ export function buildClientSdkSetupFiles({
       filename: schema.fileName
     });
   }
-  if (connector) {
+  if (connection?.code) {
     files.push({
-      id: 'connector',
-      label: languageConfig.connectorFilename,
-      code: connector,
+      id: connection.snippet.kind,
+      label: connection.snippet.fileName,
+      code: connection.code,
       language: languageConfig.snippetLanguage,
-      filename: languageConfig.connectorFilename
+      filename: connection.snippet.fileName
     });
   }
   return files;

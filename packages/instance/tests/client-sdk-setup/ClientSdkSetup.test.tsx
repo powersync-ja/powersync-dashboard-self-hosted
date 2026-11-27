@@ -54,13 +54,13 @@ const chooseLanguage = async (user: ReturnType<typeof userEvent.setup>, label: s
   await user.click(screen.getByRole('option', { name: label }));
 };
 
-/** Only the Supabase connectors use the Supabase client; the generic ones merely mention Supabase. */
+/** Only the Supabase authenticators use the Supabase client; the custom ones merely mention Supabase. */
 const SUPABASE_CLIENT = /supabase-js/;
 
 const schemaStep = () => screen.getByText(/Generated schema for the client-side SQLite database/).closest('li')!;
 
 describe('ClientSdkSetup', () => {
-  it('generates the TypeScript schema and a connector that points at the adapter’s client URL', async () => {
+  it('generates the TypeScript schema and an authenticator that points at the adapter’s client URL', async () => {
     const instanceData = deployedInstance({ connectionUrls: { client: 'https://client.example.com' } });
     renderWithInstanceData(<ClientSdkSetup />, { instanceData });
 
@@ -69,14 +69,14 @@ describe('ClientSdkSetup', () => {
     expect(schema).toHaveTextContent('description');
     expect(screen.getByRole('tab', { name: 'schema.ts' })).toHaveAttribute('data-state', 'active');
 
-    await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncConnector.ts' }));
-    const connector = await screen.findByTestId('file-PowerSyncConnector.ts');
-    expect(connector).toHaveTextContent('https://client.example.com');
-    expect(connector).not.toHaveTextContent('[Your PowerSync instance URL or self-hosted endpoint]');
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncAuthenticator.ts' }));
+    const authenticator = await screen.findByTestId('file-PowerSyncAuthenticator.ts');
+    expect(authenticator).toHaveTextContent('https://client.example.com');
+    expect(authenticator).not.toHaveTextContent('[Your PowerSync instance URL or self-hosted endpoint]');
     expect(instanceData.trackedEvents).toEqual([{ name: 'client-schema-generate' }]);
   });
 
-  it('generates the schema and connector for the SDK a person picks, and reports the choice', async () => {
+  it('generates the schema and authenticator for the SDK a person picks, and reports the choice', async () => {
     const user = userEvent.setup();
     const onLanguageChange = vi.fn();
     renderWithInstanceData(<ClientSdkSetup onLanguageChange={onLanguageChange} />, {
@@ -88,7 +88,7 @@ describe('ClientSdkSetup', () => {
 
     expect(onLanguageChange).toHaveBeenCalledWith('dart');
     expect(await screen.findByRole('tab', { name: 'schema.dart' })).toBeInTheDocument();
-    expect(await screen.findByRole('tab', { name: 'lib/powersync.dart' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'lib/powersync_authenticator.dart' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'schema.ts' })).not.toBeInTheDocument();
   });
 
@@ -169,61 +169,85 @@ describe('ClientSdkSetup', () => {
       'href',
       'https://docs.powersync.com/client-sdks/reference/javascript-web'
     );
-    expect(await screen.findByText('TypeScript: schema.ts, PowerSyncConnector.ts')).toBeInTheDocument();
+    expect(await screen.findByText('TypeScript: schema.ts, PowerSyncAuthenticator.ts')).toBeInTheDocument();
   });
 
-  describe('Supabase connector', () => {
-    it('starts on the Supabase connector for an instance that uses Supabase auth', async () => {
+  describe('Supabase authenticator', () => {
+    it('starts on the Supabase authenticator for an instance that uses Supabase auth', async () => {
       renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance({ supabaseAuth: true }) });
 
-      expect(screen.getByLabelText(/Use Supabase Connector/i)).toBeChecked();
-      await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncConnector.ts' }));
-      expect(await screen.findByTestId('file-PowerSyncConnector.ts')).toHaveTextContent(SUPABASE_CLIENT);
+      expect(screen.getByLabelText(/Use Supabase Auth/i)).toBeChecked();
+      await userEvent.setup().click(await screen.findByRole('tab', { name: 'SupabaseAuthenticator.ts' }));
+      expect(await screen.findByTestId('file-SupabaseAuthenticator.ts')).toHaveTextContent(SUPABASE_CLIENT);
     });
 
-    it('hides the Supabase connector for an instance that doesn’t use Supabase auth', () => {
+    it('links the docs section for the authenticator shown', async () => {
+      const user = userEvent.setup();
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: createInMemoryInstanceData() });
+      const docsLink = () =>
+        within(screen.getByText(/Authenticator, which gives the PowerSync Client SDK/).closest('li')!).getByRole(
+          'link',
+          { name: /Learn more/ }
+        );
+
+      expect(docsLink()).toHaveAttribute(
+        'href',
+        'https://docs.powersync.com/configuration/app-backend/client-connection-examples#custom-backend'
+      );
+
+      await user.click(screen.getByLabelText(/Use Supabase Auth/i));
+
+      expect(docsLink()).toHaveAttribute(
+        'href',
+        'https://docs.powersync.com/configuration/app-backend/client-connection-examples#supabase'
+      );
+    });
+
+    it('hides the Supabase authenticator for an instance that doesn’t use Supabase auth', () => {
       renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance({ supabaseAuth: false }) });
 
-      expect(screen.queryByLabelText(/Use Supabase Connector/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Use Supabase Auth/i)).not.toBeInTheDocument();
     });
 
-    it('offers the Supabase connector switched off when the app doesn’t know the instance’s auth', async () => {
+    it('offers the Supabase authenticator switched off when the app doesn’t know the instance’s auth', async () => {
       const user = userEvent.setup();
       renderWithInstanceData(<ClientSdkSetup />, { instanceData: createInMemoryInstanceData() });
 
-      const toggle = screen.getByLabelText(/Use Supabase Connector/i);
+      const toggle = screen.getByLabelText(/Use Supabase Auth/i);
       expect(toggle).not.toBeChecked();
-      expect(await screen.findByTestId('file-PowerSyncConnector.ts')).not.toHaveTextContent(SUPABASE_CLIENT);
+      expect(await screen.findByTestId('file-PowerSyncAuthenticator.ts')).not.toHaveTextContent(SUPABASE_CLIENT);
 
       await user.click(toggle);
 
-      await waitFor(() => expect(screen.getByTestId('file-PowerSyncConnector.ts')).toHaveTextContent(SUPABASE_CLIENT));
+      await waitFor(() =>
+        expect(screen.getByTestId('file-SupabaseAuthenticator.ts')).toHaveTextContent(SUPABASE_CLIENT)
+      );
     });
 
-    it('disables the toggle and serves the generic connector for an SDK without a Supabase connector', async () => {
+    it('disables the toggle and serves the custom authenticator for an SDK without a Supabase example', async () => {
       const user = userEvent.setup();
       renderWithInstanceData(<ClientSdkSetup />, { instanceData: createInMemoryInstanceData({ supabaseAuth: true }) });
 
       await chooseLanguage(user, 'Rust');
 
-      const toggle = screen.getByLabelText(/Use Supabase Connector/i);
+      const toggle = screen.getByLabelText(/Use Supabase Auth/i);
       expect(toggle).toBeDisabled();
       expect(toggle).not.toBeChecked();
-      expect(await screen.findByRole('tab', { name: 'src/connector.rs' })).toBeInTheDocument();
+      expect(await screen.findByRole('tab', { name: 'src/authenticator.rs' })).toBeInTheDocument();
 
-      await user.hover(screen.getByText('Use Supabase Connector'));
-      expect(await screen.findAllByText('No Supabase connector is available for Rust yet.')).not.toHaveLength(0);
+      await user.hover(screen.getByText('Use Supabase Auth'));
+      expect(await screen.findAllByText('No Supabase example is available for Rust yet.')).not.toHaveLength(0);
     });
   });
 
   describe('schema states', () => {
-    it('explains that nothing is deployed yet and still offers the connector', async () => {
+    it('explains that nothing is deployed yet and still offers the authenticator', async () => {
       const user = userEvent.setup();
       const instanceData = createInMemoryInstanceData({ schema: SOURCE_SCHEMA });
       renderWithInstanceData(<ClientSdkSetup />, { instanceData });
 
       expect(await within(schemaStep()).findByText('Unavailable')).toBeInTheDocument();
-      expect(await screen.findByTestId('file-PowerSyncConnector.ts')).toBeInTheDocument();
+      expect(await screen.findByTestId('file-PowerSyncAuthenticator.ts')).toBeInTheDocument();
       expect(screen.queryByRole('tab', { name: 'schema.ts' })).not.toBeInTheDocument();
 
       await user.hover(within(schemaStep()).getByText('Unavailable'));
@@ -261,7 +285,7 @@ describe('ClientSdkSetup', () => {
       await user.hover(status);
 
       expect(await screen.findAllByText('The source database is unreachable')).not.toHaveLength(0);
-      expect(screen.getByTestId('file-PowerSyncConnector.ts')).toBeInTheDocument();
+      expect(screen.getByTestId('file-PowerSyncAuthenticator.ts')).toBeInTheDocument();
     });
 
     it('reports deployed sync config that can’t be generated from', async () => {
@@ -307,14 +331,14 @@ describe('ClientSdkSetup', () => {
 
     expect(screen.queryByTestId('file-schema.ts'), 'the first instance’s schema is gone at once').toBeNull();
     expect(
-      screen.getByLabelText(/Use Supabase Connector/i),
+      screen.getByLabelText(/Use Supabase Auth/i),
       'the Supabase choice belongs to its instance'
     ).not.toBeChecked();
     expect(await screen.findByTestId('file-schema.ts')).toHaveTextContent('second_tasks');
 
-    await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncConnector.ts' }));
-    const connector = await screen.findByTestId('file-PowerSyncConnector.ts');
-    expect(connector).toHaveTextContent('https://second.example.com');
-    expect(connector).not.toHaveTextContent('https://first.example.com');
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'PowerSyncAuthenticator.ts' }));
+    const authenticator = await screen.findByTestId('file-PowerSyncAuthenticator.ts');
+    expect(authenticator).toHaveTextContent('https://second.example.com');
+    expect(authenticator).not.toHaveTextContent('https://first.example.com');
   });
 });

@@ -1,29 +1,29 @@
 /**
- * @fileoverview The switch between the generic and the Supabase backend connector
- * @module client-sdk-setup/SupabaseConnectorToggle
+ * @fileoverview The switch between the custom and the Supabase authenticator
+ * @module client-sdk-setup/SupabaseAuthToggle
  */
 
 import { Checkbox, cn, Tooltip, TooltipContent, TooltipTrigger } from '@powersync-dashboard/ui';
 import type { ReactElement } from 'react';
 import type { ClientSdkLanguageConfig } from './client-sdk-languages';
 
-interface SupabaseConnectorToggleProps {
+interface SupabaseAuthToggleProps {
   languageConfig: ClientSdkLanguageConfig;
   isChecked: boolean;
   onCheckedChange: (isChecked: boolean) => void;
 }
 
 /**
- * SDKs without a Supabase connector keep the toggle visible but disabled, so the option reads as
+ * SDKs without a Supabase example keep the toggle visible but disabled, so the option reads as
  * unavailable for that SDK rather than missing. A disabled checkbox can't explain itself, so a
  * tooltip says why.
  */
-export function SupabaseConnectorToggle({
+export function SupabaseAuthToggle({
   languageConfig,
   isChecked,
   onCheckedChange
-}: SupabaseConnectorToggleProps): ReactElement {
-  const isDisabled = languageConfig.supabaseSnippet === undefined;
+}: SupabaseAuthToggleProps): ReactElement {
+  const isDisabled = languageConfig.snippets.supabaseAuthenticator === undefined;
 
   const handleCheckedChange = (checked: boolean | 'indeterminate') => {
     onCheckedChange(checked === true);
@@ -31,14 +31,14 @@ export function SupabaseConnectorToggle({
 
   const toggle = (
     <label
-      htmlFor="supabase-connector-toggle"
+      htmlFor="supabase-auth-toggle"
       className={cn(
         'inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold leading-none',
         isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
       )}>
-      <span>Use Supabase Connector</span>
+      <span>Use Supabase Auth</span>
       <Checkbox
-        id="supabase-connector-toggle"
+        id="supabase-auth-toggle"
         checked={isChecked && !isDisabled}
         disabled={isDisabled}
         onCheckedChange={handleCheckedChange}
@@ -53,7 +53,7 @@ export function SupabaseConnectorToggle({
     <Tooltip>
       <TooltipTrigger asChild>{toggle}</TooltipTrigger>
       <TooltipContent side="bottom">
-        <p>No Supabase connector is available for {languageConfig.label} yet.</p>
+        <p>No Supabase example is available for {languageConfig.label} yet.</p>
       </TooltipContent>
     </Tooltip>
   );

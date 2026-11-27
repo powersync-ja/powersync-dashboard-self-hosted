@@ -16,7 +16,7 @@ import { writePathOverviewDiagram } from './write-path-diagrams';
 
 const OVERVIEW_DIAGRAM = {
   src: writePathOverviewDiagram,
-  alt: 'The Write Path: your app writes locally, and the SDK queues each mutation and calls your uploadData() function, which sends it to your backend. Your backend applies it to your source database, and PowerSync syncs the result back.'
+  alt: 'The Write Path: your app writes locally, and the SDK queues each mutation and calls your mutation uploader, which sends it to your backend. Your backend applies it to your source database, and PowerSync syncs the result back.'
 };
 
 interface WritePathOverviewProps {
@@ -45,14 +45,7 @@ export function WritePathOverview({ writeBackend }: WritePathOverviewProps) {
           <WritePathPart number={1} title="A write endpoint in your backend.">
             It applies uploaded mutations to your source database.
           </WritePathPart>
-          <WritePathPart
-            number={2}
-            title={
-              <>
-                An <code className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">uploadData()</code>{' '}
-                function in your app.
-              </>
-            }>
+          <WritePathPart number={2} title="A mutation uploader in your app.">
             The SDK calls it to upload queued mutations to your write endpoint.
           </WritePathPart>
         </ol>

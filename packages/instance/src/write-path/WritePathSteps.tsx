@@ -4,6 +4,7 @@
  */
 
 import {
+  Button,
   Card,
   CardContent,
   CardDescription,
@@ -25,15 +26,18 @@ import type { ReactNode } from 'react';
 import {
   CLIENT_SDK_LANGUAGE_CONFIGS,
   type ClientSdkLanguage,
+  type ClientSdkLanguageConfig,
   getClientSdkLanguageConfig,
   isClientSdkLanguage
 } from '../client-sdk-setup/client-sdk-languages';
 import { StepNumber } from './StepNumber';
-import { WritePathConnector } from './WritePathConnector';
+import { WritePathUploader } from './WritePathUploader';
 import {
   getWriteBackendConfig,
-  resolveWritePathConnector,
+  resolveWritePathUploader,
+  SUPABASE_AUTH_DOCS_URL,
   type WriteBackend,
+  type WriteBackendConfig,
   type WriteBackendSetupStep
 } from './write-backends';
 
@@ -45,9 +49,11 @@ export interface WritePathPrompt {
 
 export interface WritePathStepsProps {
   writeBackend: WriteBackend | undefined;
+  /** Lets Step 2 send a person to the Write Backend that works for their SDK */
+  onWriteBackendChange: (writeBackend: WriteBackend) => void;
   language: ClientSdkLanguage;
   onLanguageChange: (language: ClientSdkLanguage) => void;
-  /** The client URL the PowerSync connector syncs from; empty when the app doesn't know it */
+  /** The client URL the PowerSync Client SDK syncs from; empty when the app doesn't know it */
   clientUrl: string;
   /** App-owned card that lets a person copy a prompt for their coding agent */
   renderPrompt: (prompt: WritePathPrompt) => ReactNode;
@@ -56,17 +62,18 @@ export interface WritePathStepsProps {
 const BUILD_YOUR_OWN_BACKEND: WritePathPrompt = {
   id: 'build-your-own-backend',
   prompt: buildYourOwnBackendPrompt,
-  description: 'Run it in your backend repository. It builds the write endpoint the reference connector calls.'
+  description: 'Run it in your backend repository. It builds the write endpoint the reference uploader calls.'
 };
 
 const EXISTING_API: WritePathPrompt = {
   id: 'existing-api',
   prompt: existingApiPrompt,
-  description: 'Run it in your app repository. It writes uploadData() for the API your backend already has.'
+  description: 'Run it in your app repository. It writes the uploader for the API your backend already has.'
 };
 
 export function WritePathSteps({
   writeBackend,
+  onWriteBackendChange,
   language,
   onLanguageChange,
   clientUrl,
@@ -94,10 +101,11 @@ export function WritePathSteps({
         title="Connect Your Client"
         description={
           backend?.clientStepDescription ??
-          'Write the uploadData() function the SDK calls to upload queued mutations to your write endpoint.'
+          'Write the uploader the SDK calls to upload queued mutations to your write endpoint.'
         }>
         <ClientStep
           writeBackend={writeBackend}
+          onWriteBackendChange={onWriteBackendChange}
           language={language}
           onLanguageChange={onLanguageChange}
           clientUrl={clientUrl}
@@ -146,46 +154,57 @@ function SetupStep({ setupStep, renderPrompt }: SetupStepProps) {
 
 interface ClientStepProps {
   writeBackend: WriteBackend | undefined;
+  onWriteBackendChange: (writeBackend: WriteBackend) => void;
   language: ClientSdkLanguage;
   onLanguageChange: (language: ClientSdkLanguage) => void;
   clientUrl: string;
   renderPrompt: (prompt: WritePathPrompt) => ReactNode;
 }
 
-function ClientStep({ writeBackend, language, onLanguageChange, clientUrl, renderPrompt }: ClientStepProps) {
+function ClientStep({
+  writeBackend,
+  onWriteBackendChange,
+  language,
+  onLanguageChange,
+  clientUrl,
+  renderPrompt
+}: ClientStepProps) {
   if (!writeBackend) {
     return <ChooseHint>Choose a Write Backend above.</ChooseHint>;
   }
   const backend = getWriteBackendConfig(writeBackend);
   // Each Write Backend links the docs that explain the code below: the URLs and token to fill in, or
-  // what an uploadData() for an existing API must do.
-  const connectorDocsLink = <DocsLink href={backend.clientStepLink.href}>{backend.clientStepLink.label}</DocsLink>;
-  if (backend.connector === 'none') {
+  // what an uploader for an existing API must do.
+  const uploaderDocsLink = <DocsLink href={backend.clientStepLink.href}>{backend.clientStepLink.label}</DocsLink>;
+  if (backend.uploader === 'none') {
     return (
       <>
-        {connectorDocsLink}
+        {uploaderDocsLink}
         {renderPrompt(EXISTING_API)}
       </>
     );
   }
   const languageConfig = getClientSdkLanguageConfig(language);
-  const connector = resolveWritePathConnector(backend.connector, languageConfig);
+  const uploader = resolveWritePathUploader(backend.uploader, languageConfig);
+  const isSupabaseUploader = backend.uploader === 'supabase' && !uploader.isSupabaseFallback;
 
-  // Supabase connectors read the PowerSync URL from app config rather than from the code.
-  const shouldShowClientUrl = backend.connector === 'supabase' && !connector.isSupabaseFallback && clientUrl !== '';
+  // Supabase examples read the PowerSync URL from app config rather than from the code.
+  const shouldShowClientUrl = isSupabaseUploader && clientUrl !== '';
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Only a connector depends on the language, so the select leads the step that shows one, labelled and left-aligned like Client SDK Setup's, with the docs link across from it. */}
+      {/* Only an uploader depends on the language, so the select leads the step that shows one, labelled and left-aligned like Client SDK Setup's, with the docs link across from it. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AppLanguageSelect language={language} onLanguageChange={onLanguageChange} />
-        {connectorDocsLink}
+        {uploaderDocsLink}
       </div>
-      {connector.isSupabaseFallback && (
-        <p className="text-sm text-muted-foreground">
-          There’s no Supabase connector for {languageConfig.label} yet, so this is the generic connector.
-        </p>
-      )}
+      <AuthenticatorNote
+        backend={backend}
+        languageConfig={languageConfig}
+        isSupabaseUploader={isSupabaseUploader}
+        isSupabaseFallback={uploader.isSupabaseFallback}
+        onWriteBackendChange={onWriteBackendChange}
+      />
       {shouldShowClientUrl && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium">PowerSync URL</span>
@@ -193,8 +212,64 @@ function ClientStep({ writeBackend, language, onLanguageChange, clientUrl, rende
           <CopyButton text={clientUrl} iconOnly variant="ghost" size="sm" />
         </div>
       )}
-      <WritePathConnector snippetId={connector.snippetId} languageConfig={languageConfig} />
+      <WritePathUploader snippet={uploader.snippet} languageConfig={languageConfig} />
     </div>
+  );
+}
+
+interface AuthenticatorNoteProps {
+  backend: WriteBackendConfig;
+  languageConfig: ClientSdkLanguageConfig;
+  isSupabaseUploader: boolean;
+  isSupabaseFallback: boolean;
+  onWriteBackendChange: (writeBackend: WriteBackend) => void;
+}
+
+/** Which authenticator the uploader works with, or what to do when the SDK has no Supabase example */
+function AuthenticatorNote({
+  backend,
+  languageConfig,
+  isSupabaseUploader,
+  isSupabaseFallback,
+  onWriteBackendChange
+}: AuthenticatorNoteProps) {
+  // PostgREST has no write endpoint for the reference uploader to call, so point to the Supabase route
+  // that does.
+  if (isSupabaseFallback) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-sm text-muted-foreground">
+          There’s no Supabase uploader for {languageConfig.label} yet. This reference uploader works with the Supabase
+          Edge Function route instead.
+        </p>
+        <Button variant="outline" size="sm" onClick={() => onWriteBackendChange('supabase-edge-function')}>
+          Switch to Edge Function
+        </Button>
+      </div>
+    );
+  }
+  if (backend.pairsWithSupabaseAuthenticator) {
+    if (!languageConfig.snippets.supabaseAuthenticator) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          There’s no Supabase authenticator for {languageConfig.label} yet. Write one that returns the Supabase
+          session’s access token, and pass it to the uploader in place of MyAuthenticator. Then set the write endpoint
+          URL to your Edge Function. <DocsLink href={SUPABASE_AUTH_DOCS_URL}>Supabase Auth</DocsLink>
+        </p>
+      );
+    }
+    return (
+      <p className="text-sm text-muted-foreground">
+        Use it with the Supabase authenticator from Client SDK Setup: pass that authenticator to the uploader in place
+        of MyAuthenticator, and set the write endpoint URL to your Edge Function.
+      </p>
+    );
+  }
+  return (
+    <p className="text-sm text-muted-foreground">
+      Uses the {isSupabaseUploader ? 'Supabase authenticator' : 'authenticator'} from Client SDK Setup, and replaces its
+      download-only connect.
+    </p>
   );
 }
 

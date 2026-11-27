@@ -18,6 +18,7 @@ export const instanceDataKeys = {
   /** The mutation key an action runs under, so whether it is still running outlives the page that started it. */
   action: (instanceId: string, action: InstanceAction) =>
     [...instanceDataKeys.instance(instanceId), 'action', action] as const,
-  /** Connector snippet templates are the same for every instance, so they are cached once. */
-  connectorSnippet: (snippetId: string) => [...instanceDataKeys.all, 'connector-snippet', snippetId] as const
+  /** Authenticator and uploader templates are the same for every instance, so they are cached once. */
+  clientConnectionSnippet: (kind: string, snippetId: string) =>
+    [...instanceDataKeys.all, 'client-connection-snippet', kind, snippetId] as const
 };

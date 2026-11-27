@@ -1,5 +1,5 @@
 /**
- * @fileoverview Client SDK setup: the generated schema and backend connector for a chosen SDK
+ * @fileoverview Client SDK setup: the generated schema and authenticator for a chosen SDK
  * @module client-sdk-setup/ClientSdkSetup
  */
 
@@ -19,7 +19,7 @@ import { useInstanceData } from '../instance-data/InstanceDataProvider';
 import { useSyncConfigFormat } from '../sync-config/data/sync-config-query';
 import { syncConfigTerm } from '../sync-config/terminology';
 import {
-  BACKEND_CONNECTOR_DOCS_URL,
+  CLIENT_CONNECTION_DOCS_URL,
   CLIENT_SCHEMA_DOCS_URL,
   CLIENT_SDK_LANGUAGE_CONFIGS,
   type ClientSdkLanguage,
@@ -32,8 +32,8 @@ import { buildClientSdkSetupFiles, type ClientSdkSetupFile } from './client-sdk-
 import { ClientSdkSetupFilesViewer } from './ClientSdkSetupFilesViewer';
 import { ClientSdkSetupFilesViewerSkeleton } from './ClientSdkSetupFilesViewerSkeleton';
 import { ClientSdkStepStatus } from './ClientSdkStepStatus';
-import { useConnectorSnippetQuery } from './data/connector-snippet-query';
-import { SupabaseConnectorToggle } from './SupabaseConnectorToggle';
+import { useClientConnectionSnippetQuery } from './data/client-connection-snippet-query';
+import { SupabaseAuthToggle } from './SupabaseAuthToggle';
 import { useClientSchema } from './useClientSchema';
 import { useRememberedClientSdkLanguage } from './useRememberedClientSdkLanguage';
 
@@ -58,7 +58,8 @@ interface SupabaseChoice {
 
 /**
  * Lets a person pick their client SDK and copy the schema generated from the instance's deployed
- * sync config and a backend connector filled with the instance's client URL.
+ * sync config and an authenticator filled with the instance's client URL. The authenticator connects
+ * for downloads only; the Write Path adds uploads.
  */
 export function ClientSdkSetup({
   initialLanguage,
@@ -78,23 +79,25 @@ export function ClientSdkSetup({
   const languageConfig = getClientSdkLanguageConfig(selectedLanguage);
   const term = syncConfigTerm(syncConfigFormat);
 
-  // Instances that use Supabase auth start on its connector; ones that don't hide it, and an app
+  // Instances that use Supabase auth start on its authenticator; ones that don't hide it, and an app
   // that doesn't know offers it switched off.
   const isSupabaseOffered = supabaseAuth !== false;
   const supabaseChoiceKey = `${instanceId}:${String(supabaseAuth)}`;
   const isSupabaseChosen = supabaseChoice?.key === supabaseChoiceKey ? supabaseChoice.isChecked : supabaseAuth === true;
-  const supabaseSnippet = isSupabaseOffered && isSupabaseChosen ? languageConfig.supabaseSnippet : undefined;
+  const supabaseAuthenticator =
+    isSupabaseOffered && isSupabaseChosen ? languageConfig.snippets.supabaseAuthenticator : undefined;
+  const authenticator = supabaseAuthenticator ?? languageConfig.snippets.customAuthenticator;
 
   const clientSchema = useClientSchema(languageConfig.schemaGeneratorKey);
-  const connectorQuery = useConnectorSnippetQuery(supabaseSnippet ?? languageConfig.genericSnippet);
+  const authenticatorQuery = useClientConnectionSnippetQuery(authenticator);
 
   const files = buildClientSdkSetupFiles({
     schema:
       clientSchema.status === 'ready' ? { code: clientSchema.schema, fileName: clientSchema.fileName } : undefined,
-    connector: connectorQuery.data,
+    connection: authenticatorQuery.data,
     languageConfig
   });
-  const isLoadingFirstFile = files.length === 0 && (connectorQuery.isPending || clientSchema.status === 'loading');
+  const isLoadingFirstFile = files.length === 0 && (authenticatorQuery.isPending || clientSchema.status === 'loading');
 
   const handleLanguageChange = (value: string) => {
     if (isClientSdkLanguage(value)) {
@@ -136,7 +139,7 @@ export function ClientSdkSetup({
       </div>
 
       {isSupabaseOffered && (
-        <SupabaseConnectorToggle
+        <SupabaseAuthToggle
           languageConfig={languageConfig}
           isChecked={isSupabaseChosen}
           onCheckedChange={handleSupabaseChange}
@@ -150,11 +153,12 @@ export function ClientSdkSetup({
           <ClientSdkStepStatus status={clientSchema} loadingText="Generating" errorText="Unable to Generate" />
         </li>
         <li>
-          Backend connector, which connects the PowerSync Client SDK to your backend.{' '}
-          <DocsLink href={BACKEND_CONNECTOR_DOCS_URL} />
-          {connectorQuery.isError && (
+          Authenticator, which gives the PowerSync Client SDK a token so it can download data.{' '}
+          {/* The examples page has a section per auth setup, so the link follows the toggle. */}
+          <DocsLink href={`${CLIENT_CONNECTION_DOCS_URL}#${supabaseAuthenticator ? 'supabase' : 'custom-backend'}`} />
+          {authenticatorQuery.isError && (
             <ClientSdkStepStatus
-              status={{ status: 'error', message: 'The connector template could not be loaded.' }}
+              status={{ status: 'error', message: 'The code example could not be loaded.' }}
               errorText="Unable to Load"
             />
           )}
@@ -164,7 +168,7 @@ export function ClientSdkSetup({
       {files.length > 0 && (
         <ClientSdkSetupFilesViewer
           files={files}
-          defaultFileId={clientSchema.status === 'ready' ? 'schema' : 'connector'}
+          defaultFileId={clientSchema.status === 'ready' ? 'schema' : 'authenticator'}
           height={shouldFillHeight ? 'fill' : 'content'}
         />
       )}

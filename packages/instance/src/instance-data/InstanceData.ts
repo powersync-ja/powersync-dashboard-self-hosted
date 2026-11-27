@@ -230,8 +230,8 @@ export interface InstanceData {
   sourceConnections?: readonly InstanceSourceConnection[];
   connectionUrls: InstanceConnectionUrls;
   /**
-   * Whether client auth accepts Supabase tokens, which makes the Supabase connector the default in
-   * Client SDK setup. `false` hides the connector; absent when the app doesn't know, which offers
+   * Whether client auth accepts Supabase tokens, which makes the Supabase authenticator the default in
+   * Client SDK setup. `false` hides the Supabase option; absent when the app doesn't know, which offers
    * it switched off.
    */
   supabaseAuth?: boolean;

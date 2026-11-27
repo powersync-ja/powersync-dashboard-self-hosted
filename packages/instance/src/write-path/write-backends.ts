@@ -4,14 +4,17 @@
  */
 
 import type { ClientSdkLanguageConfig } from '../client-sdk-setup/client-sdk-languages';
-import type { ConnectorSnippetId } from '../client-sdk-setup/data/connector-snippets';
+import type { ClientConnectionSnippet } from '../client-sdk-setup/data/client-connection-snippets';
 import { referenceWriteImplementationDiagram, supabaseEdgeFunctionDiagram } from './write-path-diagrams';
 
 const WRITE_PATH_DOCS_BASE_URL = 'https://docs.powersync.com/handling-writes/write-path';
 
 export const WRITE_PATH_OVERVIEW_DOCS_URL = `${WRITE_PATH_DOCS_BASE_URL}/overview`;
 
-/** Explains the reference connector Step 2 shows: the URLs and token to fill in, and passing it to connect() */
+/** How to get the Supabase session's token into PowerSync, for SDKs without a Supabase authenticator example */
+export const SUPABASE_AUTH_DOCS_URL = 'https://docs.powersync.com/configuration/auth/supabase-auth';
+
+/** Explains the reference uploader Step 2 shows: the URLs and token to fill in, and passing it to connect() */
 const REFERENCE_CONNECT_DOCS_LINK: WriteBackendLink = {
   label: 'Connect Your App',
   href: `${WRITE_PATH_DOCS_BASE_URL}/reference-write-implementation#connect-your-app`
@@ -32,8 +35,8 @@ export const WRITE_BACKENDS = [
 
 export type WriteBackend = (typeof WRITE_BACKENDS)[number];
 
-/** The client connector a Write Backend works with; `none` means a prompt adapts the person's own. */
-export type WriteBackendConnector = 'generic' | 'supabase' | 'none';
+/** The mutation uploader a Write Backend works with; `none` means a prompt writes the person's own. */
+export type WriteBackendUploader = 'reference-write-endpoint' | 'supabase' | 'none';
 
 /** The question each group answers: is the source database Supabase, or behind a backend of your own? */
 export type WriteBackendGroup = 'supabase' | 'own-backend';
@@ -80,11 +83,13 @@ export interface WriteBackendConfig {
   setupStep: WriteBackendSetupStep;
   /** Step 2's description: what the code it shows uploads changes with */
   clientStepDescription: string;
-  /** Step 2's docs link: what to do with the connector or prompt it shows */
+  /** Step 2's docs link: what to do with the uploader or prompt it shows */
   clientStepLink: WriteBackendLink;
   /** The page's diagram switches to this backend's Write Path, when the docs draw one */
   diagram?: WriteBackendDiagram;
-  connector: WriteBackendConnector;
+  uploader: WriteBackendUploader;
+  /** The reference uploader runs against Supabase here, so it needs the Supabase authenticator rather than the custom one */
+  pairsWithSupabaseAuthenticator?: boolean;
 }
 
 export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
@@ -104,12 +109,12 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
         SUPABASE_RLS_DOCS_LINK
       ]
     },
-    clientStepDescription: 'The Supabase connector’s uploadData() writes queued mutations to your Supabase tables.',
+    clientStepDescription: 'The Supabase uploader writes queued mutations to your Supabase tables.',
     clientStepLink: {
-      label: 'Connector Examples',
-      href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-postgrest#connector-examples`
+      label: 'Uploader Examples',
+      href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-postgrest#uploader-examples`
     },
-    connector: 'supabase'
+    uploader: 'supabase'
   },
   {
     key: 'supabase-edge-function',
@@ -127,7 +132,7 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
         SUPABASE_RLS_DOCS_LINK
       ]
     },
-    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your Edge Function.',
+    clientStepDescription: 'The reference uploader uploads queued mutations to your Edge Function.',
     clientStepLink: {
       label: 'Connect Your App',
       href: `${WRITE_PATH_DOCS_BASE_URL}/supabase-edge-function#connect-your-app`
@@ -136,7 +141,8 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
       src: supabaseEdgeFunctionDiagram,
       alt: 'Your app uploads changes to the reference write endpoint, running as a Supabase Edge Function as the signed-in user. It applies each transaction to Postgres atomically, with row level security, and PowerSync syncs the result back.'
     },
-    connector: 'generic'
+    uploader: 'reference-write-endpoint',
+    pairsWithSupabaseAuthenticator: true
   },
   {
     key: 'existing-api',
@@ -151,12 +157,12 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
       ],
       isBackendReady: true
     },
-    clientStepDescription: 'Write an uploadData() function that uploads queued mutations to your API.',
+    clientStepDescription: 'Write a mutation uploader that uploads queued mutations to your API.',
     clientStepLink: {
       label: 'What uploadData() Must Do',
       href: `${WRITE_PATH_DOCS_BASE_URL}/existing-api#what-uploaddata-must-do`
     },
-    connector: 'none'
+    uploader: 'none'
   },
   {
     key: 'reference-api',
@@ -170,31 +176,31 @@ export const WRITE_BACKEND_CONFIGS: readonly WriteBackendConfig[] = [
         { label: 'Reference Write Implementation', href: `${WRITE_PATH_DOCS_BASE_URL}/reference-write-implementation` }
       ]
     },
-    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write endpoint.',
+    clientStepDescription: 'The reference uploader uploads queued mutations to your write endpoint.',
     clientStepLink: REFERENCE_CONNECT_DOCS_LINK,
     diagram: {
       src: referenceWriteImplementationDiagram,
-      alt: 'Your app uploads changes through the reference connector to the reference write endpoint, a Node.js server that verifies the token and applies each transaction to your source database atomically. PowerSync syncs the result back.'
+      alt: 'Your app uploads changes through the reference uploader to the reference write endpoint, a Node.js server that verifies the token and applies each transaction to your source database atomically. PowerSync syncs the result back.'
     },
-    connector: 'generic'
+    uploader: 'reference-write-endpoint'
   },
   {
     key: 'own-stack',
     group: 'own-backend',
     label: 'Own Stack',
-    description: 'Build a new write endpoint in your own stack that the reference connector can call.',
+    description: 'Build a new write endpoint in your own stack that the reference uploader can call.',
     setupStep: {
       title: 'Build Your Write Endpoint',
       description:
-        'Build a write endpoint in your own stack that follows the reference API contract, so the reference connector can call it.',
+        'Build a write endpoint in your own stack that follows the reference API contract, so the reference uploader can call it.',
       links: [
         { label: 'Build Your Own Write Endpoint', href: `${WRITE_PATH_DOCS_BASE_URL}/build-your-own-write-endpoint` }
       ],
       hasBackendPrompt: true
     },
-    clientStepDescription: 'The reference connector’s uploadData() uploads queued mutations to your write endpoint.',
+    clientStepDescription: 'The reference uploader uploads queued mutations to your write endpoint.',
     clientStepLink: REFERENCE_CONNECT_DOCS_LINK,
-    connector: 'generic'
+    uploader: 'reference-write-endpoint'
   }
 ];
 
@@ -210,24 +216,25 @@ export function getWriteBackendConfig(backend: WriteBackend): WriteBackendConfig
   return config;
 }
 
-export interface WritePathConnectorChoice {
-  snippetId: ConnectorSnippetId;
+export interface WritePathUploaderChoice {
+  snippet: ClientConnectionSnippet;
   isSupabaseFallback: boolean;
 }
 
 /**
- * The connector snippet to show for a Write Backend's connector and an SDK. An SDK without a
- * Supabase connector gets the generic one, flagged so the page can say why. A Write Backend whose
- * connector is `none` has no snippet; the page shows a prompt instead.
+ * The uploader snippet to show for a Write Backend's uploader and an SDK. An SDK without a Supabase
+ * uploader gets the reference write endpoint one, flagged so the page can say why. A Write Backend
+ * whose uploader is `none` has no snippet; the page shows a prompt instead.
  */
-export function resolveWritePathConnector(
-  connector: Exclude<WriteBackendConnector, 'none'>,
+export function resolveWritePathUploader(
+  uploader: Exclude<WriteBackendUploader, 'none'>,
   language: ClientSdkLanguageConfig
-): WritePathConnectorChoice {
-  if (connector === 'supabase') {
-    return language.supabaseSnippet
-      ? { snippetId: language.supabaseSnippet, isSupabaseFallback: false }
-      : { snippetId: language.genericSnippet, isSupabaseFallback: true };
+): WritePathUploaderChoice {
+  const { referenceUploader, supabaseUploader } = language.snippets;
+  if (uploader === 'supabase') {
+    return supabaseUploader
+      ? { snippet: supabaseUploader, isSupabaseFallback: false }
+      : { snippet: referenceUploader, isSupabaseFallback: true };
   }
-  return { snippetId: language.genericSnippet, isSupabaseFallback: false };
+  return { snippet: referenceUploader, isSupabaseFallback: false };
 }

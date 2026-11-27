@@ -14,7 +14,7 @@ interface ClientSdkSetupPageProps {
 }
 
 /**
- * Generated schema and connector files for the chosen SDK, filled with the public client URL the
+ * Generated schema and authenticator files for the chosen SDK, filled with the public client URL the
  * container is configured with. The choice lives in the URL, so the Docs button can follow it.
  */
 export function ClientSdkSetupPage({ language, onLanguageChange }: ClientSdkSetupPageProps) {
@@ -24,15 +24,15 @@ export function ClientSdkSetupPage({ language, onLanguageChange }: ClientSdkSetu
   return (
     <PageLayout
       title="Client SDK Setup"
-      description="Pick your framework and copy the generated schema and connector files into your app."
+      description="Pick your framework and copy the generated schema and authenticator files into your app."
       docsUrl={docsUrl}>
       {!connectionUrls.client && (
         <Alert>
           <TriangleAlert />
           <AlertTitle>No Client URL Configured</AlertTitle>
           <AlertDescription>
-            Set POWERSYNC_CLIENT_URL on the dashboard container to the URL your apps connect to, and the connector files
-            will include it.
+            Set POWERSYNC_CLIENT_URL on the dashboard container to the URL your apps connect to, and the authenticator
+            files will include it.
           </AlertDescription>
         </Alert>
       )}

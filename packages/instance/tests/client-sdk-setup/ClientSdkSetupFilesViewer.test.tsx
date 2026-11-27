@@ -41,11 +41,11 @@ describe('ClientSdkSetupFilesViewer', () => {
         files={[
           { id: 'schema', label: 'schema.ts', filename: 'schema.ts', language: 'typescript', code: 'schema-code' },
           {
-            id: 'connector',
-            label: 'powersync.ts',
-            filename: 'powersync.ts',
+            id: 'authenticator',
+            label: 'PowerSyncAuthenticator.ts',
+            filename: 'PowerSyncAuthenticator.ts',
             language: 'typescript',
-            code: 'connector-code'
+            code: 'authenticator-code'
           }
         ]}
       />
@@ -54,12 +54,12 @@ describe('ClientSdkSetupFilesViewer', () => {
     expect(screen.getByRole('tab', { name: 'schema.ts' })).toBeInTheDocument();
     expect(screen.getByText('schema-code')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'powersync.ts' }));
+    await user.click(screen.getByRole('tab', { name: 'PowerSyncAuthenticator.ts' }));
 
-    expect(screen.getByText('connector-code')).toBeInTheDocument();
+    expect(screen.getByText('authenticator-code')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Copy' }));
 
-    expect(lastCopiedText).toBe('connector-code');
+    expect(lastCopiedText).toBe('authenticator-code');
   });
 });

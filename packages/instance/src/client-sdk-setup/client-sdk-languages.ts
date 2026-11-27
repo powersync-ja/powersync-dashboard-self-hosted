@@ -11,12 +11,12 @@ import reactNativeIcon from './brands/react-native-expo.svg';
 import rustIcon from './brands/rust.svg';
 import swiftIcon from './brands/swift.svg';
 import typescriptIcon from './brands/typescript.svg';
-import type { ConnectorSnippetId } from './data/connector-snippets';
+import type { AuthenticatorId, ClientConnectionSnippet, UploaderId } from './data/client-connection-snippets';
 
 export const CLIENT_SDKS_OVERVIEW_DOCS_URL = 'https://docs.powersync.com/client-sdks/overview';
 export const CLIENT_SCHEMA_DOCS_URL = 'https://docs.powersync.com/installation/client-side-setup/define-your-schema';
-export const BACKEND_CONNECTOR_DOCS_URL =
-  'https://docs.powersync.com/configuration/app-backend/client-side-integration';
+export const CLIENT_CONNECTION_DOCS_URL =
+  'https://docs.powersync.com/configuration/app-backend/client-connection-examples';
 
 export const CLIENT_SDK_LANGUAGES = [
   'typescript',
@@ -40,13 +40,63 @@ export interface ClientSdkLanguageConfig {
   icon: string;
   /** The `@powersync/service-sync-rules` schema generator for this SDK */
   schemaGeneratorKey: string;
-  /** Monaco language for the connector file */
+  /** Monaco language for the authenticator and uploader files */
   snippetLanguage: string;
-  connectorFilename: string;
-  genericSnippet: ConnectorSnippetId;
-  /** Omitted for SDKs without a Supabase connector; the toggle is then disabled for them. */
-  supabaseSnippet?: ConnectorSnippetId;
+  snippets: ClientConnectionSnippets;
   docsUrl: string;
+}
+
+/**
+ * The docs' authenticator and uploader templates for an SDK. Client SDK Setup shows an
+ * authenticator, and the Write Path shows an uploader. The Supabase pair is omitted for SDKs the
+ * docs have no Supabase example for; the Supabase toggle is then disabled for them.
+ */
+export interface ClientConnectionSnippets {
+  customAuthenticator: ClientConnectionSnippet;
+  supabaseAuthenticator?: ClientConnectionSnippet;
+  referenceUploader: ClientConnectionSnippet;
+  supabaseUploader?: ClientConnectionSnippet;
+}
+
+type SdkOf<Id extends string, Group extends string> = Id extends `${Group}/${infer Sdk}` ? Sdk : never;
+type CustomSdk = SdkOf<AuthenticatorId, 'custom'> & SdkOf<UploaderId, 'reference-write-endpoint'>;
+type SupabaseSdk = SdkOf<AuthenticatorId, 'supabase'> & SdkOf<UploaderId, 'supabase'>;
+
+/** Names a file the way the docs do, such as `PowerSyncAuthenticator.ts` or `lib/supabase_uploader.dart` */
+type SnippetFileName = (owner: 'PowerSync' | 'Supabase', role: 'Authenticator' | 'Uploader') => string;
+
+const pascalCaseFile =
+  (extension: string): SnippetFileName =>
+  (owner, role) =>
+    `${owner}${role}.${extension}`;
+const dartFile: SnippetFileName = (owner, role) => `lib/${owner.toLowerCase()}_${role.toLowerCase()}.dart`;
+const rustFile: SnippetFileName = (_owner, role) => `src/${role.toLowerCase()}.rs`;
+
+function customSnippets(sdk: CustomSdk, fileName: SnippetFileName): ClientConnectionSnippets {
+  return {
+    customAuthenticator: {
+      kind: 'authenticator',
+      id: `custom/${sdk}`,
+      fileName: fileName('PowerSync', 'Authenticator')
+    },
+    referenceUploader: {
+      kind: 'uploader',
+      id: `reference-write-endpoint/${sdk}`,
+      fileName: fileName('PowerSync', 'Uploader')
+    }
+  };
+}
+
+function customAndSupabaseSnippets(sdk: CustomSdk & SupabaseSdk, fileName: SnippetFileName): ClientConnectionSnippets {
+  return {
+    ...customSnippets(sdk, fileName),
+    supabaseAuthenticator: {
+      kind: 'authenticator',
+      id: `supabase/${sdk}`,
+      fileName: fileName('Supabase', 'Authenticator')
+    },
+    supabaseUploader: { kind: 'uploader', id: `supabase/${sdk}`, fileName: fileName('Supabase', 'Uploader') }
+  };
 }
 
 export const DEFAULT_CLIENT_SDK_LANGUAGE: ClientSdkLanguage = 'typescript';
@@ -58,9 +108,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'TypeScript',
     schemaGeneratorKey: 'ts',
     snippetLanguage: 'typescript',
-    connectorFilename: 'PowerSyncConnector.ts',
-    genericSnippet: 'generic/typescript',
-    supabaseSnippet: 'supabase/typescript',
+    snippets: customAndSupabaseSnippets('typescript', pascalCaseFile('ts')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/javascript-web'
   },
   {
@@ -69,9 +117,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'Dart',
     schemaGeneratorKey: 'dart',
     snippetLanguage: 'dart',
-    connectorFilename: 'lib/powersync.dart',
-    genericSnippet: 'generic/dart',
-    supabaseSnippet: 'supabase/dart',
+    snippets: customAndSupabaseSnippets('dart', dartFile),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/flutter'
   },
   {
@@ -80,9 +126,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: '.NET',
     schemaGeneratorKey: 'dotNet',
     snippetLanguage: 'csharp',
-    connectorFilename: 'PowerSyncConnector.cs',
-    genericSnippet: 'generic/dotnet',
-    supabaseSnippet: 'supabase/dotnet',
+    snippets: customAndSupabaseSnippets('dotnet', pascalCaseFile('cs')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/dotnet'
   },
   {
@@ -91,9 +135,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: '.NET (class-based)',
     schemaGeneratorKey: 'dotNetClass',
     snippetLanguage: 'csharp',
-    connectorFilename: 'PowerSyncConnector.cs',
-    genericSnippet: 'generic/dotnet',
-    supabaseSnippet: 'supabase/dotnet',
+    snippets: customAndSupabaseSnippets('dotnet', pascalCaseFile('cs')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/dotnet'
   },
   {
@@ -102,9 +144,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'JavaScript',
     schemaGeneratorKey: 'js',
     snippetLanguage: 'javascript',
-    connectorFilename: 'PowerSyncConnector.js',
-    genericSnippet: 'generic/javascript',
-    supabaseSnippet: 'supabase/javascript',
+    snippets: customAndSupabaseSnippets('javascript', pascalCaseFile('js')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/javascript-web'
   },
   {
@@ -113,9 +153,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'JavaScript (legacy syntax)',
     schemaGeneratorKey: 'jsLegacy',
     snippetLanguage: 'javascript',
-    connectorFilename: 'PowerSyncConnector.js',
-    genericSnippet: 'generic/javascript',
-    supabaseSnippet: 'supabase/javascript',
+    snippets: customAndSupabaseSnippets('javascript', pascalCaseFile('js')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/javascript-web'
   },
   {
@@ -124,9 +162,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'Kotlin',
     schemaGeneratorKey: 'kotlin',
     snippetLanguage: 'kotlin',
-    connectorFilename: 'PowerSync.kt',
-    genericSnippet: 'generic/kotlin',
-    supabaseSnippet: 'supabase/kotlin',
+    snippets: customAndSupabaseSnippets('kotlin', pascalCaseFile('kt')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/kotlin'
   },
   {
@@ -135,9 +171,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'React Native',
     schemaGeneratorKey: 'ts',
     snippetLanguage: 'react-native',
-    connectorFilename: 'PowerSyncConnector.ts',
-    genericSnippet: 'generic/react-native',
-    supabaseSnippet: 'supabase/react-native',
+    snippets: customAndSupabaseSnippets('react-native', pascalCaseFile('ts')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/react-native-and-expo'
   },
   {
@@ -146,8 +180,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'Rust',
     schemaGeneratorKey: 'rust',
     snippetLanguage: 'rust',
-    connectorFilename: 'src/connector.rs',
-    genericSnippet: 'generic/rust',
+    snippets: customSnippets('rust', rustFile),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/rust'
   },
   {
@@ -156,9 +189,7 @@ export const CLIENT_SDK_LANGUAGE_CONFIGS: readonly ClientSdkLanguageConfig[] = [
     label: 'Swift',
     schemaGeneratorKey: 'swift',
     snippetLanguage: 'swift',
-    connectorFilename: 'PowerSyncConnector.swift',
-    genericSnippet: 'generic/swift',
-    supabaseSnippet: 'supabase/swift',
+    snippets: customAndSupabaseSnippets('swift', pascalCaseFile('swift')),
     docsUrl: 'https://docs.powersync.com/client-sdks/reference/swift'
   }
 ];

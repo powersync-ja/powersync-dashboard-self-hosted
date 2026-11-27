@@ -56,18 +56,18 @@ const generatedFiles = () =>
   [...document.querySelectorAll('textarea')].map((file) => (file as HTMLTextAreaElement).value).join('\n');
 
 describe('Client SDK Setup', () => {
-  it('generates the schema from the Service and a connector filled with the public client URL', async () => {
+  it('generates the schema from the Service and an authenticator filled with the public client URL', async () => {
     arrangeService();
 
     const { user } = renderApp('/instance/client-sdk-setup', { clientUrl: 'https://sync.customer.example' });
 
     await waitFor(() => expect(generatedFiles()).toContain('todos'));
-    await user.click(await screen.findByRole('tab', { name: 'PowerSyncConnector.ts' }));
+    await user.click(await screen.findByRole('tab', { name: 'PowerSyncAuthenticator.ts' }));
     await waitFor(() => expect(generatedFiles()).toContain('https://sync.customer.example'));
     expect(generatedFiles()).not.toContain('[Your PowerSync instance URL or self-hosted endpoint]');
   });
 
-  it('offers the Supabase connector, switched off', async () => {
+  it('offers the Supabase authenticator, switched off', async () => {
     arrangeService();
 
     renderApp('/instance/client-sdk-setup');

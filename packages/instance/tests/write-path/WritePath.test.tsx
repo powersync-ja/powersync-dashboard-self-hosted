@@ -29,6 +29,7 @@ function WritePathHarness({ onPrompt }: { onPrompt?: (prompt: WritePathPrompt) =
       <WriteBackendSelector writeBackend={writeBackend} onWriteBackendChange={selectWriteBackend} />
       <WritePathSteps
         writeBackend={writeBackend}
+        onWriteBackendChange={selectWriteBackend}
         language={language}
         onLanguageChange={selectLanguage}
         clientUrl={connectionUrls.client}
@@ -63,7 +64,7 @@ describe('Write Path guide', () => {
 
     expect(within(step('Set Up Your Write Endpoint')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
     expect(within(step('Connect Your Client')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'App Language' }), 'no connector to pick a language for').toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'App Language' }), 'no uploader to pick a language for').toBeNull();
   });
 
   it('offers four choices, with Supabase’s routes hidden until Supabase is picked', () => {
@@ -89,9 +90,7 @@ describe('Write Path guide', () => {
       'href',
       'https://supabase.com/docs/guides/database/postgres/row-level-security'
     );
-    expect(step('Connect Your Client')).toHaveTextContent(
-      /Supabase connector’s uploadData\(\) writes queued mutations/
-    );
+    expect(step('Connect Your Client')).toHaveTextContent(/Supabase uploader writes queued mutations/);
   });
 
   it('opens Supabase’s routes on its most common one, and switches to the Edge Function', async () => {
@@ -111,6 +110,9 @@ describe('Write Path guide', () => {
       within(step('Deploy the Edge Function')).getByRole('link', { name: /Row Level Security/ })
     ).toBeInTheDocument();
     expect(step('Connect Your Client')).toHaveTextContent(/uploads queued mutations to your Edge Function/);
+    expect(step('Connect Your Client')).toHaveTextContent(/Use it with the Supabase authenticator/);
+    expect(await screen.findByTestId('file-PowerSyncUploader.ts'), 'the reference uploader').toBeInTheDocument();
+    expect(screen.queryByTestId('file-SupabaseUploader.ts')).toBeNull();
   });
 
   it('shows each Supabase route’s badge and trade-off', async () => {
@@ -127,24 +129,25 @@ describe('Write Path guide', () => {
     );
   });
 
-  it('shows the reference connector filled with the client URL for the Reference Implementation', async () => {
+  it('shows the reference uploader filled with the client URL for the Reference Implementation', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
     await user.click(backendRadio('Reference Implementation'));
     expect(languageSelect(), 'TypeScript, as Client SDK Setup starts').toHaveTextContent('TypeScript');
 
-    const connector = await screen.findByTestId('file-PowerSyncConnector.ts');
-    expect(connector).toHaveTextContent(CLIENT_URL);
-    expect(connector).not.toHaveTextContent(PLACEHOLDER);
-    expect(connector).not.toHaveTextContent('supabase-js');
+    const uploader = await screen.findByTestId('file-PowerSyncUploader.ts');
+    expect(uploader).toHaveTextContent(CLIENT_URL);
+    expect(uploader).not.toHaveTextContent(PLACEHOLDER);
+    expect(uploader).not.toHaveTextContent('supabase-js');
+    expect(step('Connect Your Client')).toHaveTextContent(/Uses the authenticator from Client SDK Setup/);
     expect(
       within(step('Deploy the Reference API')).getByRole('link', { name: /Reference Write Implementation/ })
     ).toBeInTheDocument();
   });
 
   it.each([
-    ['Supabase PostgREST', 'Connector Examples', 'supabase-postgrest#connector-examples'],
+    ['Supabase PostgREST', 'Uploader Examples', 'supabase-postgrest#uploader-examples'],
     ['Supabase Edge Function', 'Connect Your App', 'supabase-edge-function#connect-your-app'],
     ['Existing API', 'What uploadData() Must Do', 'existing-api#what-uploaddata-must-do'],
     ['Reference Implementation', 'Connect Your App', 'reference-write-implementation#connect-your-app'],
@@ -186,27 +189,52 @@ describe('Write Path guide', () => {
     expect(screen.getByText(/^The Write Path, from your app’s local database/)).toBeInTheDocument();
   });
 
-  it('shows the Supabase connector and the PowerSync URL to configure for PostgREST', async () => {
+  it('shows the Supabase uploader and the PowerSync URL to configure for PostgREST', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
 
     await chooseLanguage(user, 'TypeScript');
 
-    expect(await screen.findByTestId('file-PowerSyncConnector.ts')).toHaveTextContent('supabase-js');
+    expect(await screen.findByTestId('file-SupabaseUploader.ts')).toHaveTextContent('supabase-js');
+    expect(step('Connect Your Client')).toHaveTextContent(/Uses the Supabase authenticator from Client SDK Setup/);
     expect(within(step('Connect Your Client')).getByText(CLIENT_URL)).toBeInTheDocument();
   });
 
-  it('falls back to the generic connector, and says so, for an SDK without a Supabase connector', async () => {
+  it('falls back to the reference uploader, and says so, for an SDK without a Supabase uploader', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
 
     await chooseLanguage(user, 'Rust');
 
-    expect(await screen.findByTestId('file-src/connector.rs')).toHaveTextContent(CLIENT_URL);
-    expect(screen.getByText(/There’s no Supabase connector for Rust yet/)).toBeInTheDocument();
+    expect(await screen.findByTestId('file-src/uploader.rs')).toHaveTextContent(CLIENT_URL);
+    expect(screen.getByText(/There’s no Supabase uploader for Rust yet/)).toHaveTextContent(
+      /works with the Supabase Edge Function route instead/
+    );
+    expect(step('Connect Your Client')).not.toHaveTextContent(/Uses the authenticator from Client SDK Setup/);
+
+    await user.click(screen.getByRole('button', { name: 'Switch to Edge Function' }));
+
+    expect(backendRadio('Supabase Edge Function')).toBeChecked();
   });
 
-  it('gives an Existing API the uploadData prompt instead of a connector', async () => {
+  it('tells Edge Function users to write a Supabase authenticator for an SDK without one', async () => {
+    const user = userEvent.setup();
+    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+
+    await user.click(backendRadio('Supabase Edge Function'));
+    await chooseLanguage(user, 'Rust');
+
+    expect(await screen.findByTestId('file-src/uploader.rs')).toBeInTheDocument();
+    const clientStep = step('Connect Your Client');
+    expect(clientStep).toHaveTextContent(/There’s no Supabase authenticator for Rust yet/);
+    expect(clientStep).not.toHaveTextContent(/Use it with the Supabase authenticator from Client SDK Setup/);
+    expect(within(clientStep).getByRole('link', { name: /Supabase Auth/ })).toHaveAttribute(
+      'href',
+      'https://docs.powersync.com/configuration/auth/supabase-auth'
+    );
+  });
+
+  it('gives an Existing API the uploader prompt instead of an uploader', async () => {
     const user = userEvent.setup();
     const onPrompt = vi.fn();
     renderWithInstanceData(<WritePathHarness onPrompt={onPrompt} />, { instanceData: instance() });
@@ -220,9 +248,7 @@ describe('Write Path guide', () => {
       'href',
       'https://docs.powersync.com/handling-writes/write-path/existing-api#what-your-api-must-do'
     );
-    expect(step('Connect Your Client')).toHaveTextContent(
-      /Write an uploadData\(\) function that uploads queued mutations/
-    );
+    expect(step('Connect Your Client')).toHaveTextContent(/Write a mutation uploader that uploads queued mutations/);
     expect(onPrompt).toHaveBeenCalledWith(expect.objectContaining({ prompt: expect.stringContaining('uploadData') }));
     expect(screen.queryByTestId(/^file-/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'App Language' }), 'the prompt works in any language').toBeNull();

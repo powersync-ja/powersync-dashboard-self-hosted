@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Write Path guide, its own entry because its connector viewer loads Monaco
+ * @fileoverview The Write Path guide, its own entry because its uploader viewer loads Monaco
  * @module @powersync-dashboard/instance/write-path
  *
  * Shows the Write Path diagram, the Write Backend and client SDK pickers, and the two steps that

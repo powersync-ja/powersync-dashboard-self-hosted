@@ -180,7 +180,7 @@ export const createServiceInstance = ({
       // `InstanceDataProvider` refuses actions these don't allow, such as deploying Config-managed Sync Config.
       capabilities: resolveServiceCapabilities(status),
       connectionUrls: { client: clientUrl },
-      // The Service doesn't report client auth, so the Supabase connector is offered switched off.
+      // The Service doesn't report client auth, so the Supabase authenticator is offered switched off.
       supabaseAuth: undefined,
       getDiagnostics,
       getSyncConfig,

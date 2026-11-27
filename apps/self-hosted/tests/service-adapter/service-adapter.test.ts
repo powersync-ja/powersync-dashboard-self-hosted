@@ -158,7 +158,7 @@ describe('Self-hosted Service adapter', () => {
     expect(buildInstanceData({ clientUrl: '' }).connectionUrls.client).toBe('');
   });
 
-  it('offers the Supabase connector switched off, since the Service doesn’t report client auth', () => {
+  it('offers the Supabase authenticator switched off, since the Service doesn’t report client auth', () => {
     expect(buildInstanceData().supabaseAuth).toBeUndefined();
   });
 

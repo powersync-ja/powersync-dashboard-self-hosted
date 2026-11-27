@@ -13,8 +13,8 @@ const arrangeService = () =>
     onCurrentSyncConfig(() => serviceData({ current: { content: 'streams: {}' }, next: null }))
   );
 
-/** The connector, as the code viewer shows it. */
-const connectorFile = () =>
+/** The uploader, as the code viewer shows it. */
+const uploaderFile = () =>
   [...document.querySelectorAll('textarea')].map((file) => (file as HTMLTextAreaElement).value).join('\n');
 
 describe('Write Endpoint', () => {
@@ -30,7 +30,7 @@ describe('Write Endpoint', () => {
     expect(screen.getAllByText('Choose a Write Backend above.')).toHaveLength(2);
   });
 
-  it('shows the reference connector filled with the public client URL', async () => {
+  it('shows the reference uploader filled with the public client URL', async () => {
     arrangeService();
 
     const { user } = renderApp('/instance/write-endpoint', { clientUrl: 'https://sync.customer.example' });
@@ -39,8 +39,8 @@ describe('Write Endpoint', () => {
     await user.click(screen.getByRole('combobox', { name: 'App Language' }));
     await user.click(screen.getByRole('option', { name: 'TypeScript' }));
 
-    await waitFor(() => expect(connectorFile()).toContain('https://sync.customer.example'));
-    expect(connectorFile()).not.toContain('[Your PowerSync instance URL or self-hosted endpoint]');
+    await waitFor(() => expect(uploaderFile()).toContain('https://sync.customer.example'));
+    expect(uploaderFile()).not.toContain('[Your PowerSync instance URL or self-hosted endpoint]');
   });
 
   it('offers a prompt to copy for an existing API', async () => {

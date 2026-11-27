@@ -11,7 +11,7 @@ import { TriangleAlert } from 'lucide-react';
 
 /**
  * The Write Path guide for this instance. The Service doesn't report client auth, so no Write
- * Backend starts selected; the connectors take the public client URL the container is configured with.
+ * Backend starts selected; the uploaders take the public client URL the container is configured with.
  */
 export function WriteEndpointPage() {
   const { connectionUrls } = useInstanceData();
@@ -27,7 +27,7 @@ export function WriteEndpointPage() {
           <TriangleAlert />
           <AlertTitle>No Client URL Configured</AlertTitle>
           <AlertDescription>
-            Set POWERSYNC_CLIENT_URL on the dashboard container to the URL your apps connect to, and the connectors will
+            Set POWERSYNC_CLIENT_URL on the dashboard container to the URL your apps connect to, and the uploaders will
             include it.
           </AlertDescription>
         </Alert>
@@ -39,6 +39,7 @@ export function WriteEndpointPage() {
 
       <WritePathSteps
         writeBackend={writeBackend}
+        onWriteBackendChange={selectWriteBackend}
         language={language}
         onLanguageChange={selectLanguage}
         clientUrl={connectionUrls.client}

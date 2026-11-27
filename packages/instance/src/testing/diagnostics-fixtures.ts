@@ -27,7 +27,7 @@ export const buildSyncConfigDiagnostics = ({
   versionLabel?: string;
   errors?: DiagnosticsError[];
   replicationLagBytes?: number;
-  /** False while the initial snapshot runs */
+  /** False while the initial replication runs */
   isInitialReplicationDone?: boolean;
   /** When the last checkpoint carrying changes was written */
   lastCheckpointTs?: string;

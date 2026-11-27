@@ -95,7 +95,7 @@ export interface ReplicationActivityProps {
 /**
  * The replication phase, when the latest change from the source database was replicated and, when
  * the Service reports it, the bytes of its log not yet replicated. Reads the active sync config, or
- * the deploying one before any is active (its initial snapshot).
+ * the deploying one before any is active (its initial replication).
  */
 export function ReplicationActivity({ emptyDescription }: ReplicationActivityProps) {
   const view = useDiagnosticsView();
@@ -129,7 +129,7 @@ export function ReplicationActivity({ emptyDescription }: ReplicationActivityPro
     <div className="flex flex-1 flex-col" data-testid="replication-activity">
       <dl className="@container flex flex-col gap-2 text-sm">
         <ActivityRow label="Replication">
-          {isInitialReplicationDone ? 'Streaming changes' : 'Initial snapshot'}
+          {isInitialReplicationDone ? 'Streaming changes' : 'Initial replication'}
         </ActivityRow>
         <ActivityRow label="Last Change Replicated">
           {lastChangeReplicatedAt ? `${formatElapsed(lastChangeReplicatedAt, now)} ago` : NO_VALUE}

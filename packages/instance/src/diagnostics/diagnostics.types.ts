@@ -9,7 +9,7 @@ export type SyncConfigStatusInfo = {
   /** The replication slot name */
   name?: string;
   timestamp?: string;
-  /** False while the initial snapshot of the source database runs, true once changes stream. */
+  /** False while the initial replication of the source database runs, true once changes stream. */
   isInitialReplicationDone: boolean;
   /**
    * When the latest change from the source database was replicated: the last checkpoint that

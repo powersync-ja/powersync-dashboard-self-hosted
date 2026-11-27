@@ -86,7 +86,7 @@ describe('Replication activity', () => {
     expect(activity('Last Change Replicated')).toBe('4m 30s ago');
   });
 
-  it('shows the initial snapshot of the first deploy, before any version is active', async () => {
+  it('shows the initial replication of the first deploy, before any version is active', async () => {
     const instanceData = createInMemoryInstanceData({
       diagnostics: buildServiceDiagnostics({
         deploying: buildSyncConfigDiagnostics({ isInitialReplicationDone: false })
@@ -96,7 +96,7 @@ describe('Replication activity', () => {
     renderWithInstanceData(<ReplicationActivity emptyDescription={EMPTY_DESCRIPTION} />, { instanceData });
 
     await screen.findByTestId('replication-activity');
-    expect(activity('Replication')).toBe('Initial snapshot');
+    expect(activity('Replication')).toBe('Initial replication');
     expect(activity('Last Change Replicated')).toBe('—');
     expect(activity('Replicated At')).toBe('—');
   });

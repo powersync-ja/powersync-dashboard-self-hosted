@@ -40,8 +40,8 @@ describe('Self-hosted Dashboard routes', () => {
   it.each([
     ['/instance/health', 'Health'],
     ['/instance/sync-streams', 'Sync Streams'],
-    ['/instance/client-sdk-setup', 'Read Setup'],
-    ['/instance/write-endpoint', 'Write Setup'],
+    ['/instance/read-setup', 'Read Setup'],
+    ['/instance/write-setup', 'Write Setup'],
     ['/instance/settings', 'Settings']
   ])('opens %s directly, as a refresh there does', async (path, title) => {
     arrangeSupportedService();
@@ -50,6 +50,19 @@ describe('Self-hosted Dashboard routes', () => {
 
     await expectPage(title);
     expect(router.state.location.pathname).toBe(path);
+  });
+
+  it.each([
+    ['/instance/client-sdk-setup?language=dart', '/instance/read-setup', 'Read Setup'],
+    ['/instance/write-endpoint', '/instance/write-setup', 'Write Setup']
+  ])('sends the old address %s to %s', async (oldPath, newPath, title) => {
+    arrangeSupportedService();
+
+    const { router } = renderApp(oldPath);
+
+    await expectPage(title);
+    expect(router.state.location.pathname).toBe(newPath);
+    expect(router.state.location.search).toEqual(oldPath.includes('language') ? { language: 'dart' } : {});
   });
 
   it.each(['/', '/instance'])('sends %s to Health', async (path) => {

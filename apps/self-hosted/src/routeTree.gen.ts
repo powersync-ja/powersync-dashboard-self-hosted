@@ -14,10 +14,12 @@ import { Route as InstanceRouteImport } from './routes/instance'
 import { Route as InstanceIndexRouteImport } from './routes/instance/index'
 import { Route as InstanceClientSdkSetupRouteImport } from './routes/instance/client-sdk-setup'
 import { Route as InstanceHealthRouteImport } from './routes/instance/health'
+import { Route as InstanceReadSetupRouteImport } from './routes/instance/read-setup'
 import { Route as InstanceSettingsRouteImport } from './routes/instance/settings'
 import { Route as InstanceSyncStreamsRouteImport } from './routes/instance/sync-streams'
 import { Route as InstanceSyncTestRouteImport } from './routes/instance/sync-test'
 import { Route as InstanceWriteEndpointRouteImport } from './routes/instance/write-endpoint'
+import { Route as InstanceWriteSetupRouteImport } from './routes/instance/write-setup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -44,6 +46,11 @@ const InstanceHealthRoute = InstanceHealthRouteImport.update({
   path: '/health',
   getParentRoute: () => InstanceRoute,
 } as any)
+const InstanceReadSetupRoute = InstanceReadSetupRouteImport.update({
+  id: '/read-setup',
+  path: '/read-setup',
+  getParentRoute: () => InstanceRoute,
+} as any)
 const InstanceSettingsRoute = InstanceSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -64,26 +71,35 @@ const InstanceWriteEndpointRoute = InstanceWriteEndpointRouteImport.update({
   path: '/write-endpoint',
   getParentRoute: () => InstanceRoute,
 } as any)
+const InstanceWriteSetupRoute = InstanceWriteSetupRouteImport.update({
+  id: '/write-setup',
+  path: '/write-setup',
+  getParentRoute: () => InstanceRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/instance': typeof InstanceRouteWithChildren
   '/instance/client-sdk-setup': typeof InstanceClientSdkSetupRoute
   '/instance/health': typeof InstanceHealthRoute
+  '/instance/read-setup': typeof InstanceReadSetupRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
   '/instance/sync-test': typeof InstanceSyncTestRoute
   '/instance/write-endpoint': typeof InstanceWriteEndpointRoute
+  '/instance/write-setup': typeof InstanceWriteSetupRoute
   '/instance/': typeof InstanceIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/instance/client-sdk-setup': typeof InstanceClientSdkSetupRoute
   '/instance/health': typeof InstanceHealthRoute
+  '/instance/read-setup': typeof InstanceReadSetupRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
   '/instance/sync-test': typeof InstanceSyncTestRoute
   '/instance/write-endpoint': typeof InstanceWriteEndpointRoute
+  '/instance/write-setup': typeof InstanceWriteSetupRoute
   '/instance': typeof InstanceIndexRoute
 }
 export interface FileRoutesById {
@@ -92,10 +108,12 @@ export interface FileRoutesById {
   '/instance': typeof InstanceRouteWithChildren
   '/instance/client-sdk-setup': typeof InstanceClientSdkSetupRoute
   '/instance/health': typeof InstanceHealthRoute
+  '/instance/read-setup': typeof InstanceReadSetupRoute
   '/instance/settings': typeof InstanceSettingsRoute
   '/instance/sync-streams': typeof InstanceSyncStreamsRoute
   '/instance/sync-test': typeof InstanceSyncTestRoute
   '/instance/write-endpoint': typeof InstanceWriteEndpointRoute
+  '/instance/write-setup': typeof InstanceWriteSetupRoute
   '/instance/': typeof InstanceIndexRoute
 }
 export interface FileRouteTypes {
@@ -105,20 +123,24 @@ export interface FileRouteTypes {
     | '/instance'
     | '/instance/client-sdk-setup'
     | '/instance/health'
+    | '/instance/read-setup'
     | '/instance/settings'
     | '/instance/sync-streams'
     | '/instance/sync-test'
     | '/instance/write-endpoint'
+    | '/instance/write-setup'
     | '/instance/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/instance/client-sdk-setup'
     | '/instance/health'
+    | '/instance/read-setup'
     | '/instance/settings'
     | '/instance/sync-streams'
     | '/instance/sync-test'
     | '/instance/write-endpoint'
+    | '/instance/write-setup'
     | '/instance'
   id:
     | '__root__'
@@ -126,10 +148,12 @@ export interface FileRouteTypes {
     | '/instance'
     | '/instance/client-sdk-setup'
     | '/instance/health'
+    | '/instance/read-setup'
     | '/instance/settings'
     | '/instance/sync-streams'
     | '/instance/sync-test'
     | '/instance/write-endpoint'
+    | '/instance/write-setup'
     | '/instance/'
   fileRoutesById: FileRoutesById
 }
@@ -175,6 +199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstanceHealthRouteImport
       parentRoute: typeof InstanceRoute
     }
+    '/instance/read-setup': {
+      id: '/instance/read-setup'
+      path: '/read-setup'
+      fullPath: '/instance/read-setup'
+      preLoaderRoute: typeof InstanceReadSetupRouteImport
+      parentRoute: typeof InstanceRoute
+    }
     '/instance/settings': {
       id: '/instance/settings'
       path: '/settings'
@@ -203,26 +234,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstanceWriteEndpointRouteImport
       parentRoute: typeof InstanceRoute
     }
+    '/instance/write-setup': {
+      id: '/instance/write-setup'
+      path: '/write-setup'
+      fullPath: '/instance/write-setup'
+      preLoaderRoute: typeof InstanceWriteSetupRouteImport
+      parentRoute: typeof InstanceRoute
+    }
   }
 }
 
 interface InstanceRouteChildren {
   InstanceClientSdkSetupRoute: typeof InstanceClientSdkSetupRoute
   InstanceHealthRoute: typeof InstanceHealthRoute
+  InstanceReadSetupRoute: typeof InstanceReadSetupRoute
   InstanceSettingsRoute: typeof InstanceSettingsRoute
   InstanceSyncStreamsRoute: typeof InstanceSyncStreamsRoute
   InstanceSyncTestRoute: typeof InstanceSyncTestRoute
   InstanceWriteEndpointRoute: typeof InstanceWriteEndpointRoute
+  InstanceWriteSetupRoute: typeof InstanceWriteSetupRoute
   InstanceIndexRoute: typeof InstanceIndexRoute
 }
 
 const InstanceRouteChildren: InstanceRouteChildren = {
   InstanceClientSdkSetupRoute: InstanceClientSdkSetupRoute,
   InstanceHealthRoute: InstanceHealthRoute,
+  InstanceReadSetupRoute: InstanceReadSetupRoute,
   InstanceSettingsRoute: InstanceSettingsRoute,
   InstanceSyncStreamsRoute: InstanceSyncStreamsRoute,
   InstanceSyncTestRoute: InstanceSyncTestRoute,
   InstanceWriteEndpointRoute: InstanceWriteEndpointRoute,
+  InstanceWriteSetupRoute: InstanceWriteSetupRoute,
   InstanceIndexRoute: InstanceIndexRoute,
 }
 

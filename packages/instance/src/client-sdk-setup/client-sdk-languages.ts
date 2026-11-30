@@ -51,7 +51,7 @@ export interface ClientSdkLanguageConfig {
 }
 
 /**
- * The docs' authenticator and uploader templates for an SDK. Client SDK Setup shows an
+ * The docs' authenticator and uploader templates for an SDK. Read Setup shows an
  * authenticator, and the Write Path shows an uploader. The Supabase pair is omitted for SDKs the
  * docs have no Supabase example for; the Supabase toggle is then disabled for them.
  */

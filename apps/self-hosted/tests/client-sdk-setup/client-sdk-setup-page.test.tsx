@@ -55,11 +55,11 @@ const arrangeService = () =>
 const generatedFiles = () =>
   [...document.querySelectorAll('textarea')].map((file) => (file as HTMLTextAreaElement).value).join('\n');
 
-describe('Client SDK Setup', () => {
+describe('Read Setup', () => {
   it('generates the schema from the Service and an authenticator filled with the public client URL', async () => {
     arrangeService();
 
-    const { user } = renderApp('/instance/client-sdk-setup', { clientUrl: 'https://sync.customer.example' });
+    const { user } = renderApp('/instance/read-setup', { clientUrl: 'https://sync.customer.example' });
 
     await waitFor(() => expect(generatedFiles()).toContain('todos'));
     await user.click(await screen.findByRole('tab', { name: 'PowerSyncAuthenticator.ts' }));
@@ -70,7 +70,7 @@ describe('Client SDK Setup', () => {
   it('offers the Supabase authenticator, switched off', async () => {
     arrangeService();
 
-    renderApp('/instance/client-sdk-setup');
+    renderApp('/instance/read-setup');
 
     const toggle = await screen.findByRole('checkbox', { name: /Supabase/i });
     expect(toggle).not.toBeChecked();
@@ -79,7 +79,7 @@ describe('Client SDK Setup', () => {
 
   it('keeps the chosen SDK in the URL, so the Docs button follows it', async () => {
     arrangeService();
-    const { user, router } = renderApp('/instance/client-sdk-setup');
+    const { user, router } = renderApp('/instance/read-setup');
 
     await user.click(await screen.findByRole('combobox', { name: /select your app language/i }));
     await user.click(screen.getByRole('option', { name: 'Dart' }));
@@ -99,7 +99,7 @@ describe('Client SDK Setup', () => {
 
   it('points the next steps to the development token docs and to Write Setup', async () => {
     arrangeService();
-    const { user, router } = renderApp('/instance/client-sdk-setup');
+    const { user, router } = renderApp('/instance/read-setup');
 
     const nextSteps = await screen.findByRole('region', { name: 'Next Steps' });
     expect(within(nextSteps).getByRole('link', { name: 'development token' })).toHaveAttribute(
@@ -109,14 +109,14 @@ describe('Client SDK Setup', () => {
 
     await user.click(within(nextSteps).getByRole('link', { name: 'Write Setup' }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/instance/write-endpoint'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/instance/write-setup'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Write Setup' })).toBeInTheDocument();
   });
 
   it('says when no public client URL is configured', async () => {
     arrangeService();
 
-    renderApp('/instance/client-sdk-setup', { clientUrl: '' });
+    renderApp('/instance/read-setup', { clientUrl: '' });
 
     expect(await screen.findByText('No Client URL Configured')).toBeInTheDocument();
   });

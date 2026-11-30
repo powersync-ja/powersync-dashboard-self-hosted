@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Write Backend picker on the Write Endpoint page: four choices, and Supabase's two routes
+ * @fileoverview The Write Backend picker on the Write Setup page: four choices, and Supabase's two routes
  * @module write-path/WriteBackendSelector
  */
 

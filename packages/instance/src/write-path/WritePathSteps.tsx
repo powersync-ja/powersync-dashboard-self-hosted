@@ -193,7 +193,7 @@ function ClientStep({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Only an uploader depends on the language, so the select leads the step that shows one, labelled and left-aligned like Client SDK Setup's, with the docs link across from it. */}
+      {/* Only an uploader depends on the language, so the select leads the step that shows one, labelled and left-aligned like Read Setup's, with the docs link across from it. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AppLanguageSelect language={language} onLanguageChange={onLanguageChange} />
         {uploaderDocsLink}

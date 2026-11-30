@@ -15,7 +15,7 @@ interface WritePathUploaderProps {
   languageConfig: ClientSdkLanguageConfig;
 }
 
-/** Uses the Client SDK Setup viewer and template query, so both pages show files the same way. */
+/** Uses the Read Setup viewer and template query, so both pages show files the same way. */
 export function WritePathUploader({ snippet, languageConfig }: WritePathUploaderProps) {
   // Switching SDK keeps the last uploader up until the next loads, so the step never flashes a skeleton.
   const uploaderQuery = useClientConnectionSnippetQuery(snippet, { shouldKeepPrevious: true });

@@ -1,9 +1,8 @@
-import { preloadWritePathDiagrams } from '@powersync-dashboard/instance';
-import { createFileRoute } from '@tanstack/react-router';
-import { WriteEndpointPage } from '~/components/write-endpoint/WriteEndpointPage';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+/** The Write Setup page's address before the rename. Kept so bookmarks and old links still land on it. */
 export const Route = createFileRoute('/instance/write-endpoint')({
-  // Runs on hover too (defaultPreload: 'intent'), so the diagrams are usually in by the time the page shows.
-  loader: preloadWritePathDiagrams,
-  component: WriteEndpointPage
+  beforeLoad: () => {
+    throw redirect({ to: '/instance/write-setup', replace: true });
+  }
 });

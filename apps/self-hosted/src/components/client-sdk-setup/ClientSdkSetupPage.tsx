@@ -18,7 +18,7 @@ const NEXT_STEP_LINKS: ClientSdkNextStepLinks = {
     </a>
   ),
   renderWriteSetupLink: ({ label, className }) => (
-    <Link className={className} to="/instance/write-endpoint">
+    <Link className={className} to="/instance/write-setup">
       {label}
     </Link>
   )

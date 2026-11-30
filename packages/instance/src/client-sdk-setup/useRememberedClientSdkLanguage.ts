@@ -2,7 +2,7 @@
  * @fileoverview The client SDK language a person last picked for an instance
  * @module client-sdk-setup/useRememberedClientSdkLanguage
  *
- * Client SDK Setup and the Write Endpoint page share it, so picking Dart in one starts the other on
+ * Read Setup and the Write Setup page share it, so picking Dart in one starts the other on
  * Dart.
  */
 

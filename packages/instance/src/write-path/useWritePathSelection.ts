@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Write Backend and client SDK a person picked on the Write Endpoint page
+ * @fileoverview The Write Backend and client SDK a person picked on the Write Setup page
  * @module write-path/useWritePathSelection
  */
 
@@ -14,8 +14,8 @@ const WRITE_BACKEND = { name: 'write-backend', isChoice: isWriteBackend };
 /**
  * The Write Backend is the one remembered for the instance. Without one, an instance that uses
  * Supabase auth starts on Supabase PostgREST, and any other starts with none, so the person picks
- * deliberately. The language is the one remembered for the instance, shared with Client SDK Setup,
- * and otherwise TypeScript, as Client SDK Setup starts. The default isn't remembered until picked.
+ * deliberately. The language is the one remembered for the instance, shared with Read Setup,
+ * and otherwise TypeScript, as Read Setup starts. The default isn't remembered until picked.
  */
 export function useWritePathSelection() {
   const { instanceId, supabaseAuth } = useInstanceData();

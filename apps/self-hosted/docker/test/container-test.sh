@@ -252,7 +252,7 @@ expect_status "a cross-site read-only POST is forwarded (CORS keeps its response
 
 echo "SPA"
 
-for path in / /instance/health /instance/sync-streams /instance/client-sdk-setup /instance/write-endpoint /instance/settings; do
+for path in / /instance/health /instance/sync-streams /instance/read-setup /instance/write-setup /instance/settings; do
   request GET "$path"
   expect_status "GET $path serves the SPA" 200
   expect_body "GET $path is index.html" '<meta name="description" content="PowerSync Self-hosted Dashboard"'

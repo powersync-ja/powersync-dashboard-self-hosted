@@ -6,7 +6,7 @@
 import { cn, Skeleton } from '@powersync-dashboard/ui';
 
 interface ClientSdkSetupFilesViewerSkeletonProps {
-  /** Stretch to the height the parent leaves, as the viewer does on the Client SDK Setup page */
+  /** Stretch to the height the parent leaves, as the viewer does on the Read Setup page */
   shouldFillHeight?: boolean;
 }
 

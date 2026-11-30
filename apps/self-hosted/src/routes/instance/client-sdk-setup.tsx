@@ -1,24 +1,8 @@
-import { type ClientSdkLanguage, isClientSdkLanguage } from '@powersync-dashboard/instance';
-import { createFileRoute } from '@tanstack/react-router';
-import { z } from 'zod';
-import { ClientSdkSetupPage } from '~/components/client-sdk-setup/ClientSdkSetupPage';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-const clientSdkSetupSearch = z.object({
-  language: z.custom<ClientSdkLanguage>(isClientSdkLanguage).optional().catch(undefined)
-});
-
+/** The Read Setup page's address before the rename. Kept so bookmarks and old links still land on it. */
 export const Route = createFileRoute('/instance/client-sdk-setup')({
-  validateSearch: (search) => clientSdkSetupSearch.parse(search),
-  component: ClientSdkSetupRoute
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/instance/read-setup', search, replace: true });
+  }
 });
-
-function ClientSdkSetupRoute() {
-  const { language } = Route.useSearch();
-  const navigate = Route.useNavigate();
-
-  const handleLanguageChange = (nextLanguage: ClientSdkLanguage) => {
-    void navigate({ search: { language: nextLanguage }, replace: true });
-  };
-
-  return <ClientSdkSetupPage language={language} onLanguageChange={handleLanguageChange} />;
-}

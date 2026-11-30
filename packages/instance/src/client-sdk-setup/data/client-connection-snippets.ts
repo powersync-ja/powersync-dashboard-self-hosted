@@ -6,7 +6,7 @@
  * dashboard shows them as published. Each one is bundled as its own chunk and loaded when a person
  * picks it.
  *
- * Client SDK Setup shows the authenticator, and the Write Path shows the uploader. Each template has a
+ * Read Setup shows the authenticator, and the Write Path shows the uploader. Each template has a
  * connect(); the uploader's passes both and replaces the authenticator's.
  */
 

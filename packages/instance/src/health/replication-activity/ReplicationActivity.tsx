@@ -80,7 +80,7 @@ function UnreplicatedLogLabel({ sourceType }: UnreplicatedLogLabelProps) {
         <p>
           Bytes of the source database’s {logName.description} that PowerSync hasn’t replicated yet.
           <br />
-          Under a few MB is normal
+          Regular bursts of under a few MB are expected.
         </p>
       </TooltipContent>
     </Tooltip>

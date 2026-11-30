@@ -15,8 +15,12 @@ import type { AuthenticatorId, ClientConnectionSnippet, UploaderId } from './dat
 
 export const CLIENT_SDKS_OVERVIEW_DOCS_URL = 'https://docs.powersync.com/client-sdks/overview';
 export const CLIENT_SCHEMA_DOCS_URL = 'https://docs.powersync.com/installation/client-side-setup/define-your-schema';
-export const CLIENT_CONNECTION_DOCS_URL =
-  'https://docs.powersync.com/configuration/app-backend/client-connection-examples';
+/** What an authenticator does and when the SDK calls it */
+export const AUTHENTICATOR_DOCS_URL =
+  'https://docs.powersync.com/configuration/app-backend/client-side-integration#authenticator';
+/** How PowerSync uses the Supabase session's token */
+export const SUPABASE_AUTH_DOCS_URL =
+  'https://docs.powersync.com/configuration/auth/supabase-auth#standard-supabase-auth';
 
 export const CLIENT_SDK_LANGUAGES = [
   'typescript',

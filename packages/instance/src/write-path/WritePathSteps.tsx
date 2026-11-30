@@ -28,14 +28,14 @@ import {
   type ClientSdkLanguage,
   type ClientSdkLanguageConfig,
   getClientSdkLanguageConfig,
-  isClientSdkLanguage
+  isClientSdkLanguage,
+  SUPABASE_AUTH_DOCS_URL
 } from '../client-sdk-setup/client-sdk-languages';
 import { StepNumber } from './StepNumber';
 import { WritePathUploader } from './WritePathUploader';
 import {
   getWriteBackendConfig,
   resolveWritePathUploader,
-  SUPABASE_AUTH_DOCS_URL,
   type WriteBackend,
   type WriteBackendConfig,
   type WriteBackendSetupStep
@@ -267,8 +267,8 @@ function AuthenticatorNote({
   }
   return (
     <p className="text-sm text-muted-foreground">
-      Uses the {isSupabaseUploader ? 'Supabase authenticator' : 'authenticator'} from Client SDK Setup, and replaces its
-      download-only connect.
+      Uses the {isSupabaseUploader ? 'Supabase authenticator' : 'authenticator'} from Client SDK Setup. This file’s
+      connect() replaces the one in your authenticator file.
     </p>
   );
 }

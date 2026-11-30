@@ -11,9 +11,6 @@ const WRITE_PATH_DOCS_BASE_URL = 'https://docs.powersync.com/handling-writes/wri
 
 export const WRITE_PATH_OVERVIEW_DOCS_URL = `${WRITE_PATH_DOCS_BASE_URL}/overview`;
 
-/** How to get the Supabase session's token into PowerSync, for SDKs without a Supabase authenticator example */
-export const SUPABASE_AUTH_DOCS_URL = 'https://docs.powersync.com/configuration/auth/supabase-auth';
-
 /** Explains the reference uploader Step 2 shows: the URLs and token to fill in, and passing it to connect() */
 const REFERENCE_CONNECT_DOCS_LINK: WriteBackendLink = {
   label: 'Connect Your App',

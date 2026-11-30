@@ -6,8 +6,8 @@
  * dashboard shows them as published. Each one is bundled as its own chunk and loaded when a person
  * picks it.
  *
- * An authenticator connects for downloads only; Client SDK Setup shows it. An uploader adds uploads
- * and replaces the authenticator's download-only connect; the Write Path shows it.
+ * Client SDK Setup shows the authenticator, and the Write Path shows the uploader. Each template has a
+ * connect(); the uploader's passes both and replaces the authenticator's.
  */
 
 import { type AuthenticatorId, INSTANCE_URL_PLACEHOLDER, type UploaderId } from '@powersync/docs-content';

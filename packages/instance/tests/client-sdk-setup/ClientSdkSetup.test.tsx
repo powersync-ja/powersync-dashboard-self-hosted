@@ -181,7 +181,7 @@ describe('ClientSdkSetup', () => {
       expect(await screen.findByTestId('file-SupabaseAuthenticator.ts')).toHaveTextContent(SUPABASE_CLIENT);
     });
 
-    it('links the docs section for the authenticator shown', async () => {
+    it('links the docs that explain the authenticator shown', async () => {
       const user = userEvent.setup();
       renderWithInstanceData(<ClientSdkSetup />, { instanceData: createInMemoryInstanceData() });
       const docsLink = () =>
@@ -192,14 +192,14 @@ describe('ClientSdkSetup', () => {
 
       expect(docsLink()).toHaveAttribute(
         'href',
-        'https://docs.powersync.com/configuration/app-backend/client-connection-examples#custom-backend'
+        'https://docs.powersync.com/configuration/app-backend/client-side-integration#authenticator'
       );
 
       await user.click(screen.getByLabelText(/Use Supabase Auth/i));
 
       expect(docsLink()).toHaveAttribute(
         'href',
-        'https://docs.powersync.com/configuration/app-backend/client-connection-examples#supabase'
+        'https://docs.powersync.com/configuration/auth/supabase-auth#standard-supabase-auth'
       );
     });
 

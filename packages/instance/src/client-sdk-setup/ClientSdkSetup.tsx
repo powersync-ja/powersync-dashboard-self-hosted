@@ -19,14 +19,15 @@ import { useInstanceData } from '../instance-data/InstanceDataProvider';
 import { useSyncConfigFormat } from '../sync-config/data/sync-config-query';
 import { syncConfigTerm } from '../sync-config/terminology';
 import {
-  CLIENT_CONNECTION_DOCS_URL,
+  AUTHENTICATOR_DOCS_URL,
   CLIENT_SCHEMA_DOCS_URL,
   CLIENT_SDK_LANGUAGE_CONFIGS,
   type ClientSdkLanguage,
   type ClientSdkLanguageConfig,
   DEFAULT_CLIENT_SDK_LANGUAGE,
   getClientSdkLanguageConfig,
-  isClientSdkLanguage
+  isClientSdkLanguage,
+  SUPABASE_AUTH_DOCS_URL
 } from './client-sdk-languages';
 import { buildClientSdkSetupFiles, type ClientSdkSetupFile } from './client-sdk-setup-files';
 import { ClientSdkSetupFilesViewer } from './ClientSdkSetupFilesViewer';
@@ -58,8 +59,8 @@ interface SupabaseChoice {
 
 /**
  * Lets a person pick their client SDK and copy the schema generated from the instance's deployed
- * sync config and an authenticator filled with the instance's client URL. The authenticator connects
- * for downloads only; the Write Path adds uploads.
+ * sync config and an authenticator filled with the instance's client URL. The Write Path adds the
+ * uploader.
  */
 export function ClientSdkSetup({
   initialLanguage,
@@ -154,8 +155,8 @@ export function ClientSdkSetup({
         </li>
         <li>
           Authenticator, which gives the PowerSync Client SDK a token so it can download data.{' '}
-          {/* The examples page has a section per auth setup, so the link follows the toggle. */}
-          <DocsLink href={`${CLIENT_CONNECTION_DOCS_URL}#${supabaseAuthenticator ? 'supabase' : 'custom-backend'}`} />
+          {/* Explains the authenticator rather than repeating the code below. Supabase has its own page. */}
+          <DocsLink href={supabaseAuthenticator ? SUPABASE_AUTH_DOCS_URL : AUTHENTICATOR_DOCS_URL} />
           {authenticatorQuery.isError && (
             <ClientSdkStepStatus
               status={{ status: 'error', message: 'The code example could not be loaded.' }}

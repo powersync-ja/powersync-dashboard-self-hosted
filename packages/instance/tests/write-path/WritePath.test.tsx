@@ -230,7 +230,7 @@ describe('Write Path guide', () => {
     expect(clientStep).not.toHaveTextContent(/Use it with the Supabase authenticator from Client SDK Setup/);
     expect(within(clientStep).getByRole('link', { name: /Supabase Auth/ })).toHaveAttribute(
       'href',
-      'https://docs.powersync.com/configuration/auth/supabase-auth'
+      'https://docs.powersync.com/configuration/auth/supabase-auth#standard-supabase-auth'
     );
   });
 

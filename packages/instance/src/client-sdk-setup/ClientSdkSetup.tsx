@@ -14,7 +14,7 @@ import {
   SelectValue
 } from '@powersync-dashboard/ui';
 import { ExternalLink } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useInstanceData } from '../instance-data/InstanceDataProvider';
 import { useSyncConfigFormat } from '../sync-config/data/sync-config-query';
 import { syncConfigTerm } from '../sync-config/terminology';
@@ -49,6 +49,24 @@ export interface ClientSdkSetupProps {
   renderFilesFooter?: (setup: { files: ClientSdkSetupFile[]; language: ClientSdkLanguageConfig }) => ReactNode;
   /** Stretch the files viewer to the height the page leaves, like the Sync Config editor */
   shouldFillHeight?: boolean;
+  /**
+   * App-owned links for the next steps under the files: where to get a development token, and the
+   * page that adds uploads. Leave out to show no next steps.
+   */
+  nextStepLinks?: ClientSdkNextStepLinks;
+}
+
+/** A link in the next steps: the app renders `label` with `className`, so its links match the copy around them. */
+export interface ClientSdkNextStepLink {
+  label: string;
+  className: string;
+}
+
+export interface ClientSdkNextStepLinks {
+  /** A link to a development token, such as Cloud's Connect drawer or the docs */
+  renderDevelopmentTokenLink: (link: ClientSdkNextStepLink) => ReactNode;
+  /** A link to the Write Setup page */
+  renderWriteSetupLink: (link: ClientSdkNextStepLink) => ReactNode;
 }
 
 interface SupabaseChoice {
@@ -67,7 +85,8 @@ export function ClientSdkSetup({
   onLanguageChange,
   renderLanguageAction,
   renderFilesFooter,
-  shouldFillHeight = false
+  shouldFillHeight = false,
+  nextStepLinks
 }: ClientSdkSetupProps) {
   const { instanceId, supabaseAuth } = useInstanceData();
   const syncConfigFormat = useSyncConfigFormat();
@@ -175,8 +194,50 @@ export function ClientSdkSetup({
       )}
       {isLoadingFirstFile && <ClientSdkSetupFilesViewerSkeleton shouldFillHeight={shouldFillHeight} />}
 
+      {nextStepLinks && (
+        <NextSteps links={nextStepLinks} isSupabaseAuthenticator={supabaseAuthenticator !== undefined} />
+      )}
+
       {files.length > 0 && renderFilesFooter?.({ files, language: languageConfig })}
     </div>
+  );
+}
+
+const NEXT_STEP_LINK_CLASS_NAME = 'underline hover:text-foreground';
+
+interface NextStepsProps {
+  links: ClientSdkNextStepLinks;
+  /** The Supabase authenticator returns the Supabase session's token, so there's no token to get first. */
+  isSupabaseAuthenticator: boolean;
+}
+
+/**
+ * What to do once the files are in the app. The authenticator connects for downloads only, and an app
+ * that writes to its local database without an uploader stops receiving synced data, so this points to
+ * the uploader before the person finds out the hard way.
+ */
+function NextSteps({ links, isSupabaseAuthenticator }: NextStepsProps) {
+  // The drawer can show this over the page that also shows it, so the heading id must be unique.
+  const titleId = useId();
+
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-1 text-sm text-muted-foreground">
+      <h2 id={titleId} className="font-semibold text-foreground">
+        Next Steps
+      </h2>
+      {!isSupabaseAuthenticator && (
+        <p>
+          To start, have the authenticator return a{' '}
+          {links.renderDevelopmentTokenLink({ label: 'development token', className: NEXT_STEP_LINK_CLASS_NAME })}. For
+          production, return a token from your auth provider instead.
+        </p>
+      )}
+      <p>
+        Before your app writes data, add a mutation uploader on the{' '}
+        {links.renderWriteSetupLink({ label: 'Write Setup', className: NEXT_STEP_LINK_CLASS_NAME })} page. Until then,
+        synced data stops updating as soon as your app writes to the local database.
+      </p>
+    </section>
   );
 }
 

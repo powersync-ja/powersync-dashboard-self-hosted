@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import javascriptIcon from '../../src/client-sdk-setup/brands/javascript.svg';
 import typescriptIcon from '../../src/client-sdk-setup/brands/typescript.svg';
-import { ClientSdkSetup } from '../../src/client-sdk-setup/ClientSdkSetup';
+import { ClientSdkSetup, type ClientSdkNextStepLinks } from '../../src/client-sdk-setup/ClientSdkSetup';
 import type { InstanceSchema } from '../../src/instance-data/InstanceData';
 import { createInMemoryInstanceData } from '../../src/testing';
 import { renderWithInstanceData } from '../lib/render';
@@ -170,6 +170,56 @@ describe('ClientSdkSetup', () => {
       'https://docs.powersync.com/client-sdks/reference/javascript-web'
     );
     expect(await screen.findByText('TypeScript: schema.ts, PowerSyncAuthenticator.ts')).toBeInTheDocument();
+  });
+
+  describe('next steps', () => {
+    const nextStepLinks: ClientSdkNextStepLinks = {
+      renderDevelopmentTokenLink: ({ label, className }) => (
+        <a href="#development-token" className={className}>
+          {label}
+        </a>
+      ),
+      renderWriteSetupLink: ({ label, className }) => (
+        <a href="#write-setup" className={className}>
+          {label}
+        </a>
+      )
+    };
+
+    const nextSteps = () => screen.getByRole('region', { name: 'Next Steps' });
+
+    it('points to a development token and to the uploader through the app’s links', () => {
+      renderWithInstanceData(<ClientSdkSetup nextStepLinks={nextStepLinks} />, { instanceData: deployedInstance() });
+
+      expect(within(nextSteps()).getByRole('link', { name: 'development token' })).toHaveAttribute(
+        'href',
+        '#development-token'
+      );
+      expect(within(nextSteps()).getByRole('link', { name: 'Write Setup' })).toHaveAttribute('href', '#write-setup');
+      expect(nextSteps()).toHaveTextContent(
+        'Before your app writes data, add a mutation uploader on the Write Setup page. Until then, synced data stops updating as soon as your app writes to the local database.'
+      );
+    });
+
+    it('leaves out the development token while the Supabase authenticator, which uses the session’s token, is shown', async () => {
+      const user = userEvent.setup();
+      renderWithInstanceData(<ClientSdkSetup nextStepLinks={nextStepLinks} />, {
+        instanceData: deployedInstance({ supabaseAuth: true })
+      });
+
+      expect(within(nextSteps()).queryByRole('link', { name: 'development token' })).not.toBeInTheDocument();
+      expect(within(nextSteps()).getByRole('link', { name: 'Write Setup' })).toBeInTheDocument();
+
+      await user.click(screen.getByLabelText(/Use Supabase Auth/i));
+
+      expect(within(nextSteps()).getByRole('link', { name: 'development token' })).toBeInTheDocument();
+    });
+
+    it('shows no next steps when the app gives no links', () => {
+      renderWithInstanceData(<ClientSdkSetup />, { instanceData: deployedInstance() });
+
+      expect(screen.queryByRole('region', { name: 'Next Steps' })).not.toBeInTheDocument();
+    });
   });
 
   describe('Supabase authenticator', () => {

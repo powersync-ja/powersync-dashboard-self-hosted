@@ -63,7 +63,7 @@ describe('Write Path guide', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
     expect(within(step('Set Up Your Write Endpoint')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
-    expect(within(step('Connect Your Client')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
+    expect(within(step('Add the Uploader to Your App')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'App Language' }), 'no uploader to pick a language for').toBeNull();
   });
 
@@ -90,7 +90,7 @@ describe('Write Path guide', () => {
       'href',
       'https://supabase.com/docs/guides/database/postgres/row-level-security'
     );
-    expect(step('Connect Your Client')).toHaveTextContent(/Supabase uploader writes queued mutations/);
+    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Supabase uploader writes queued mutations/);
   });
 
   it('opens Supabase’s routes on its most common one, and switches to the Edge Function', async () => {
@@ -109,8 +109,8 @@ describe('Write Path guide', () => {
     expect(
       within(step('Deploy the Edge Function')).getByRole('link', { name: /Row Level Security/ })
     ).toBeInTheDocument();
-    expect(step('Connect Your Client')).toHaveTextContent(/uploads queued mutations to your Edge Function/);
-    expect(step('Connect Your Client')).toHaveTextContent(/Use it with the Supabase authenticator/);
+    expect(step('Add the Uploader to Your App')).toHaveTextContent(/uploads queued mutations to your Edge Function/);
+    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Use it with the Supabase authenticator/);
     expect(await screen.findByTestId('file-PowerSyncUploader.ts'), 'the reference uploader').toBeInTheDocument();
     expect(screen.queryByTestId('file-SupabaseUploader.ts')).toBeNull();
   });
@@ -140,7 +140,7 @@ describe('Write Path guide', () => {
     expect(uploader).toHaveTextContent(CLIENT_URL);
     expect(uploader).not.toHaveTextContent(PLACEHOLDER);
     expect(uploader).not.toHaveTextContent('supabase-js');
-    expect(step('Connect Your Client')).toHaveTextContent(/Uses the authenticator from Client SDK Setup/);
+    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Uses the authenticator from Read Setup/);
     expect(
       within(step('Deploy the Reference API')).getByRole('link', { name: /Reference Write Implementation/ })
     ).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('Write Path guide', () => {
 
     await user.click(backendRadio(backend));
 
-    expect(within(step('Connect Your Client')).getByRole('link', { name: label })).toHaveAttribute(
+    expect(within(step('Add the Uploader to Your App')).getByRole('link', { name: label })).toHaveAttribute(
       'href',
       `https://docs.powersync.com/handling-writes/write-path/${path}`
     );
@@ -196,8 +196,8 @@ describe('Write Path guide', () => {
     await chooseLanguage(user, 'TypeScript');
 
     expect(await screen.findByTestId('file-SupabaseUploader.ts')).toHaveTextContent('supabase-js');
-    expect(step('Connect Your Client')).toHaveTextContent(/Uses the Supabase authenticator from Client SDK Setup/);
-    expect(within(step('Connect Your Client')).getByText(CLIENT_URL)).toBeInTheDocument();
+    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Uses the Supabase authenticator from Read Setup/);
+    expect(within(step('Add the Uploader to Your App')).getByText(CLIENT_URL)).toBeInTheDocument();
   });
 
   it('falls back to the reference uploader, and says so, for an SDK without a Supabase uploader', async () => {
@@ -210,7 +210,7 @@ describe('Write Path guide', () => {
     expect(screen.getByText(/There’s no Supabase uploader for Rust yet/)).toHaveTextContent(
       /works with the Supabase Edge Function route instead/
     );
-    expect(step('Connect Your Client')).not.toHaveTextContent(/Uses the authenticator from Client SDK Setup/);
+    expect(step('Add the Uploader to Your App')).not.toHaveTextContent(/Uses the authenticator from Read Setup/);
 
     await user.click(screen.getByRole('button', { name: 'Switch to Edge Function' }));
 
@@ -225,9 +225,9 @@ describe('Write Path guide', () => {
     await chooseLanguage(user, 'Rust');
 
     expect(await screen.findByTestId('file-src/uploader.rs')).toBeInTheDocument();
-    const clientStep = step('Connect Your Client');
+    const clientStep = step('Add the Uploader to Your App');
     expect(clientStep).toHaveTextContent(/There’s no Supabase authenticator for Rust yet/);
-    expect(clientStep).not.toHaveTextContent(/Use it with the Supabase authenticator from Client SDK Setup/);
+    expect(clientStep).not.toHaveTextContent(/Use it with the Supabase authenticator from Read Setup/);
     expect(within(clientStep).getByRole('link', { name: /Supabase Auth/ })).toHaveAttribute(
       'href',
       'https://docs.powersync.com/configuration/auth/supabase-auth#standard-supabase-auth'
@@ -241,14 +241,16 @@ describe('Write Path guide', () => {
 
     await user.click(backendRadio('Existing API'));
 
-    expect(within(step('Connect Your Client')).getByTestId('prompt-existing-api')).toBeInTheDocument();
+    expect(within(step('Add the Uploader to Your App')).getByTestId('prompt-existing-api')).toBeInTheDocument();
     const setupStep = step('Use Your Existing API');
     expect(setupStep.querySelector('[data-slot=card-content]'), 'nothing to set up, so only the header').toBeNull();
     expect(within(setupStep).getByRole('link', { name: /What Your API Must Do/ })).toHaveAttribute(
       'href',
       'https://docs.powersync.com/handling-writes/write-path/existing-api#what-your-api-must-do'
     );
-    expect(step('Connect Your Client')).toHaveTextContent(/Write a mutation uploader that uploads queued mutations/);
+    expect(step('Add the Uploader to Your App')).toHaveTextContent(
+      /Write a mutation uploader that uploads queued mutations/
+    );
     expect(onPrompt).toHaveBeenCalledWith(expect.objectContaining({ prompt: expect.stringContaining('uploadData') }));
     expect(screen.queryByTestId(/^file-/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'App Language' }), 'the prompt works in any language').toBeNull();

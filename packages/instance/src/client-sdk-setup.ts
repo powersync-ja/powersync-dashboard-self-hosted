@@ -6,4 +6,5 @@
  */
 
 export { ClientSdkSetup } from './client-sdk-setup/ClientSdkSetup';
+export type { ClientSdkNextStepLink, ClientSdkNextStepLinks } from './client-sdk-setup/ClientSdkSetup';
 export type { ClientSdkSetupFile } from './client-sdk-setup/client-sdk-setup-files';

@@ -40,8 +40,8 @@ describe('Self-hosted Dashboard routes', () => {
   it.each([
     ['/instance/health', 'Health'],
     ['/instance/sync-streams', 'Sync Streams'],
-    ['/instance/client-sdk-setup', 'Client SDK Setup'],
-    ['/instance/write-endpoint', 'Write Endpoint'],
+    ['/instance/client-sdk-setup', 'Read Setup'],
+    ['/instance/write-endpoint', 'Write Setup'],
     ['/instance/settings', 'Settings']
   ])('opens %s directly, as a refresh there does', async (path, title) => {
     arrangeSupportedService();
@@ -72,7 +72,7 @@ describe('Self-hosted Dashboard routes', () => {
     await expectPage('Settings');
     expect(router.state.location.pathname).toBe('/instance/settings');
     expect(within(sidebar()).getByRole('link', { name: 'Settings' })).toHaveAttribute('data-active', 'true');
-    for (const page of ['Health', 'Sync Streams', 'Client SDK Setup']) {
+    for (const page of ['Health', 'Sync Streams', 'Read Setup']) {
       expect(within(sidebar()).getByRole('link', { name: page })).toBeInTheDocument();
     }
   });

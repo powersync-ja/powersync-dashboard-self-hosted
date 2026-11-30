@@ -8,7 +8,7 @@ import {
   SidebarMenu
 } from '@powersync-dashboard/ui';
 import { createLink } from '@tanstack/react-router';
-import { Activity, ArrowUpDown, Braces, Edit, Gauge, Settings } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowUpDown, ArrowUpFromLine, Gauge, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 const SidebarLink = createLink(ShellNavItem);
@@ -40,8 +40,8 @@ export function SelfHostedSidebar() {
       <SidebarSection>
         <SidebarLink icon={ArrowUpDown} title={syncConfigTerm(syncConfigFormat)} to="/instance/sync-streams" />
         <SidebarLink icon={Gauge} title="Sync Test" to="/instance/sync-test" />
-        <SidebarLink icon={Braces} title="Client SDK Setup" to="/instance/client-sdk-setup" />
-        <SidebarLink icon={Edit} title="Write Endpoint" to="/instance/write-endpoint" />
+        <SidebarLink icon={ArrowDownToLine} title="Read Setup" to="/instance/client-sdk-setup" />
+        <SidebarLink icon={ArrowUpFromLine} title="Write Setup" to="/instance/write-endpoint" />
       </SidebarSection>
       <Separator className="mx-2 w-auto!" />
       <SidebarSection>

@@ -97,6 +97,22 @@ describe('Client SDK Setup', () => {
     );
   });
 
+  it('points the next steps to the development token docs and to Write Setup', async () => {
+    arrangeService();
+    const { user, router } = renderApp('/instance/client-sdk-setup');
+
+    const nextSteps = await screen.findByRole('region', { name: 'Next Steps' });
+    expect(within(nextSteps).getByRole('link', { name: 'development token' })).toHaveAttribute(
+      'href',
+      'https://docs.powersync.com/configuration/auth/development-tokens#self-hosted'
+    );
+
+    await user.click(within(nextSteps).getByRole('link', { name: 'Write Setup' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/instance/write-endpoint'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Write Setup' })).toBeInTheDocument();
+  });
+
   it('says when no public client URL is configured', async () => {
     arrangeService();
 

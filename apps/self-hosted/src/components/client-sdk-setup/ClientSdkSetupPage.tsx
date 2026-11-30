@@ -4,9 +4,25 @@ import {
   getClientSdkLanguageConfig,
   useInstanceData
 } from '@powersync-dashboard/instance';
-import { ClientSdkSetup } from '@powersync-dashboard/instance/client-sdk-setup';
+import { ClientSdkSetup, type ClientSdkNextStepLinks } from '@powersync-dashboard/instance/client-sdk-setup';
 import { Alert, AlertDescription, AlertTitle, PageLayout } from '@powersync-dashboard/ui';
+import { Link } from '@tanstack/react-router';
 import { TriangleAlert } from 'lucide-react';
+import { DEVELOPMENT_TOKEN_DOCS_URL } from '~/components/sync-test/SyncTest.constants';
+
+// The dashboard can't issue tokens for a self-hosted Service, so the token step points to the docs.
+const NEXT_STEP_LINKS: ClientSdkNextStepLinks = {
+  renderDevelopmentTokenLink: ({ label, className }) => (
+    <a className={className} href={DEVELOPMENT_TOKEN_DOCS_URL} target="_blank" rel="noopener noreferrer">
+      {label}
+    </a>
+  ),
+  renderWriteSetupLink: ({ label, className }) => (
+    <Link className={className} to="/instance/write-endpoint">
+      {label}
+    </Link>
+  )
+};
 
 interface ClientSdkSetupPageProps {
   language?: ClientSdkLanguage;
@@ -23,8 +39,8 @@ export function ClientSdkSetupPage({ language, onLanguageChange }: ClientSdkSetu
 
   return (
     <PageLayout
-      title="Client SDK Setup"
-      description="Pick your framework and copy the generated schema and authenticator files into your app."
+      title="Read Setup"
+      description="Copy the generated schema and an authenticator, so your app downloads synced data."
       docsUrl={docsUrl}>
       {!connectionUrls.client && (
         <Alert>
@@ -36,7 +52,12 @@ export function ClientSdkSetupPage({ language, onLanguageChange }: ClientSdkSetu
           </AlertDescription>
         </Alert>
       )}
-      <ClientSdkSetup initialLanguage={language} onLanguageChange={onLanguageChange} shouldFillHeight />
+      <ClientSdkSetup
+        initialLanguage={language}
+        onLanguageChange={onLanguageChange}
+        shouldFillHeight
+        nextStepLinks={NEXT_STEP_LINKS}
+      />
     </PageLayout>
   );
 }

@@ -19,7 +19,7 @@ export function WriteEndpointPage() {
 
   return (
     <PageLayout
-      title="Write Endpoint"
+      title="Write Setup"
       description="Set up how your app's local mutations reach your source database."
       docsUrl={WRITE_PATH_OVERVIEW_DOCS_URL}>
       {!connectionUrls.client && (

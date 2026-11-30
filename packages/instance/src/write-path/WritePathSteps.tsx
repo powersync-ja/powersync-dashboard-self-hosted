@@ -98,7 +98,7 @@ export function WritePathSteps({
 
       <StepCard
         number={2}
-        title="Connect Your Client"
+        title="Add the Uploader to Your App"
         description={
           backend?.clientStepDescription ??
           'Write the uploader the SDK calls to upload queued mutations to your write endpoint.'
@@ -260,15 +260,15 @@ function AuthenticatorNote({
     }
     return (
       <p className="text-sm text-muted-foreground">
-        Use it with the Supabase authenticator from Client SDK Setup: pass that authenticator to the uploader in place
-        of MyAuthenticator, and set the write endpoint URL to your Edge Function.
+        Use it with the Supabase authenticator from Read Setup: pass that authenticator to the uploader in place of
+        MyAuthenticator, and set the write endpoint URL to your Edge Function.
       </p>
     );
   }
   return (
     <p className="text-sm text-muted-foreground">
-      Uses the {isSupabaseUploader ? 'Supabase authenticator' : 'authenticator'} from Client SDK Setup. This file’s
-      connect() replaces the one in your authenticator file.
+      Uses the {isSupabaseUploader ? 'Supabase authenticator' : 'authenticator'} from Read Setup. This file’s connect()
+      replaces the one in your authenticator file.
     </p>
   );
 }

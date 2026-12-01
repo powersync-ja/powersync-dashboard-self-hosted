@@ -54,12 +54,9 @@ describe('self-hosted Sync Test', () => {
     expect(button).toBeDisabled();
     const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0LXVzZXIifQ.test';
     await user.type(field, jwt);
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Add Parameter' })).toHaveAttribute('aria-haspopup', 'menu')
-    );
-    await user.click(screen.getByRole('button', { name: 'Add Parameter' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'team' }));
-    await user.type(screen.getByLabelText('team value'), 'blue');
+    await user.click(await screen.findByRole('button', { name: 'Add Connection Parameter' }));
+    await user.click(await screen.findByRole('option', { name: 'team' }));
+    await user.type(screen.getByLabelText('team'), 'blue');
     expect(connect).not.toHaveBeenCalled();
     await user.click(button);
     expect(connect).toHaveBeenCalledWith(

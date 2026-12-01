@@ -18,4 +18,14 @@ describe('useDeployedSyncConfig', () => {
       })
     );
   });
+
+  it('reads the deploying Sync Config while none is active, still empty as nothing is active', async () => {
+    const definition = 'streams:\n  lists:\n    query: SELECT * FROM lists\n';
+    const instanceData = createInMemoryInstanceData({ syncConfig: { deploying: { content: definition } } });
+
+    const { result } = renderHookWithInstanceData(() => useDeployedSyncConfig(), { instanceData });
+
+    await waitFor(() => expect(result.current.data?.definition).toBe(definition));
+    expect(result.current.isEmpty).toBe(true);
+  });
 });

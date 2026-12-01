@@ -10,7 +10,10 @@ interface PageLayoutProps {
   description: string;
   /** Docs page for this feature, rendered as a Docs button on the far right */
   docsUrl: string;
-  /** Fills the viewport and lets the content manage its own scrolling, for a page that is one tool rather than a document. */
+  /**
+   * Fills the viewport and lets the content manage its own scrolling, for a page that is one tool rather than a
+   * document. Content that doesn't scroll itself scrolls as a whole once it's taller than the window.
+   */
   isFittedToViewport?: boolean;
   children: ReactNode;
 }
@@ -21,7 +24,9 @@ export function PageLayout({ title, description, docsUrl, isFittedToViewport = f
     <div
       className={cn(
         'flex flex-col bg-background',
-        isFittedToViewport ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-full'
+        // Sized by the shell, never by its content: the shell's row grows with what's inside it, so a tall form
+        // would otherwise stretch the page past the window. It relies on being a stretched flex item for its width too.
+        isFittedToViewport ? 'min-h-0 flex-1 overflow-hidden contain-size' : 'min-h-full'
       )}>
       {/* The text block shrinks and wraps; the Docs button keeps its place at the bottom right. */}
       <div className="flex shrink-0 items-end justify-between gap-4 border-b px-6 py-4">
@@ -37,7 +42,9 @@ export function PageLayout({ title, description, docsUrl, isFittedToViewport = f
           </a>
         </Button>
       </div>
-      <div className={cn('flex flex-1 flex-col gap-6 p-6', isFittedToViewport && 'min-h-0')}>{children}</div>
+      <div className={cn('flex flex-1 flex-col gap-6 p-6', isFittedToViewport && 'min-h-0 overflow-y-auto')}>
+        {children}
+      </div>
     </div>
   );
 }

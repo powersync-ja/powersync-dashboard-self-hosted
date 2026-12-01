@@ -1,7 +1,9 @@
 export { ConnectionParametersField } from './ConnectionParametersField';
+export { ParameterRowsField } from './ParameterRowsField';
 export { useConnectionParameterHints } from './useConnectionParameterHints';
 export {
   compileSyncPlan,
+  inferConnectionParameterKinds,
   parameterKeySegments,
   requestParameterKey,
   requestParameterKeysIn,

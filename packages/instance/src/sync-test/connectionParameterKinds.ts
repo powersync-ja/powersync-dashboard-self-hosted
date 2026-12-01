@@ -29,8 +29,8 @@ interface ComparisonTarget {
 const BOOLEAN_TYPE = /^bool(ean)?$/i;
 
 /**
- * The connection parameters a Sync Streams config reads, each typed by the source column it is
- * compared to, from the plan the service would compile. Null when there is no plan to read: Sync
+ * The connection parameters a Sync Streams config reads, or with `request` set to `auth` the token
+ * claims, each typed by the source column it is compared to, from the plan the service would compile. Null when there is no plan to read: Sync
  * Rules and alpha Sync Streams (edition 1 and 2), or YAML that does not parse. A stream this parser
  * version rejects is left out of the plan, so callers still add the keys `inferConnectionParameterKeys`
  * finds. A key stays untyped when it only filters, sits inside an expression, its column is missing
@@ -38,7 +38,8 @@ const BOOLEAN_TYPE = /^bool(ean)?$/i;
  */
 export function inferConnectionParameterKinds(
   definition: string | undefined,
-  schema: InstanceSchema | undefined
+  schema: InstanceSchema | undefined,
+  request: ConnectionParameterSource = 'connection'
 ): ConnectionParameterKinds | null {
   const defaultSchema = schema?.defaultSchema ?? 'public';
   const plan = compileSyncPlan(definition, defaultSchema);
@@ -46,6 +47,7 @@ export function inferConnectionParameterKinds(
     return null;
   }
 
+  const keysIn = (expr: unknown) => requestParameterKeysIn(expr, request);
   const sourceSchema = schema ? new StaticSchema(schema.connections) : null;
   const found = new Map<string, Set<ConnectionParameterKind | null>>();
   const note = (rawKey: string, kind: ConnectionParameterKind | null) => {
@@ -74,11 +76,11 @@ export function inferConnectionParameterKinds(
 
   const visit = (value: ParameterValue, targets: ComparisonTarget[]) => {
     if (value.type === 'request') {
-      const key = requestParameterKey(value.expr, 'connection');
+      const key = requestParameterKey(value.expr, request);
       if (key !== null) {
         note(key, singleKind(targets.map(columnKind)));
       } else {
-        connectionKeysIn(value.expr).forEach((nested) => note(nested, null));
+        keysIn(value.expr).forEach((nested) => note(nested, null));
       }
     } else if (value.type === 'intersection') {
       value.values.forEach((inner) => visit(inner, targets));
@@ -87,7 +89,7 @@ export function inferConnectionParameterKinds(
       lookup.instantiation.forEach((inner, index) => visit(inner, [{ table: lookup.lookup, index }]));
     } else {
       // `column IN connection.parameter('ids')` expands the parameter with json_each, so the client sends an array.
-      value.lookup.functionInputs.flatMap(connectionKeysIn).forEach((key) => note(key, 'json'));
+      value.lookup.functionInputs.flatMap(keysIn).forEach((key) => note(key, 'json'));
     }
   };
 
@@ -99,7 +101,7 @@ export function inferConnectionParameterKinds(
           querier.bucket.sources.map((table) => ({ table, index }))
         )
       );
-      querier.requestFilters.flatMap(connectionKeysIn).forEach((key) => note(key, null));
+      querier.requestFilters.flatMap(keysIn).forEach((key) => note(key, null));
       // A lookup that only gates the querier, such as `auth.user_id() IN (SELECT ...)`, feeds no bucket parameter.
       querier.lookupStages.flat().forEach((lookup) => visit({ type: 'lookup', lookup, resultIndex: 0 }, []));
     }
@@ -173,5 +175,3 @@ export function requestParameterKeysIn(expr: unknown, request: ConnectionParamet
   }
   return isRecord(expr) ? Object.values(expr).flatMap((value) => requestParameterKeysIn(value, request)) : [];
 }
-
-const connectionKeysIn = (expr: unknown) => requestParameterKeysIn(expr, 'connection');

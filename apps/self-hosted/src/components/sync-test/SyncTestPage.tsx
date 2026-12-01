@@ -179,7 +179,6 @@ function ClientTokenSession({ endpoint }: ClientTokenSessionProps) {
                 parameterKinds={client.parameterKinds}
                 suggestedKeys={client.suggestedKeys}
                 disabled={client.isConnecting}
-                syncStreamsOrRules={syncConfigTerm(format)}
               />
             </div>
             {error && (

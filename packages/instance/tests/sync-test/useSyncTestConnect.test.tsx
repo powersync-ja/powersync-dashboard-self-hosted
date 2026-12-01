@@ -45,10 +45,9 @@ function renderConnect({ isFormShown = true, initialParameters = [] as Connectio
   const connect = vi.fn(
     async (_options: DiagnosticsSessionOptions): Promise<DiagnosticsConnectResult> => ({ status: 'connected' })
   );
-  const rendered = renderHookWithInstanceData(
-    () => useSyncTestConnect({ connect, isFormShown, initialParameters }),
-    { instanceData }
-  );
+  const rendered = renderHookWithInstanceData(() => useSyncTestConnect({ connect, isFormShown, initialParameters }), {
+    instanceData
+  });
   return { ...rendered, instanceData, connect };
 }
 

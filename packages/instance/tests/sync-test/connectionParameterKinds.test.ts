@@ -63,6 +63,22 @@ streams:
     expect(inferConnectionParameterKinds(definition, undefined)?.get('org_id')).toBeNull();
   });
 
+  it('types token claims the same way, from the column each auth parameter is compared to', () => {
+    const definition = `
+config:
+  edition: 3
+streams:
+  org_projects:
+    query: SELECT * FROM projects WHERE org_id = auth.parameter('org_id')
+  regional:
+    query: SELECT * FROM stores WHERE region = connection.parameter('region')
+`;
+
+    expect(Object.fromEntries(inferConnectionParameterKinds(definition, schema, 'auth') ?? [])).toEqual({
+      org_id: 'number'
+    });
+  });
+
   it('gives nothing for Sync Rules, which have no compiled plan, so the keys come from the regexes', () => {
     const definition = `
 bucket_definitions:

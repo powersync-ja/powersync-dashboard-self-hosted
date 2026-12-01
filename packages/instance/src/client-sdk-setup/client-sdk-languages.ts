@@ -21,6 +21,10 @@ export const AUTHENTICATOR_DOCS_URL =
 /** How PowerSync uses the Supabase session's token */
 export const SUPABASE_AUTH_DOCS_URL =
   'https://docs.powersync.com/configuration/auth/supabase-auth#standard-supabase-auth';
+/** Queries that rerun when the tables they read change */
+export const LIVE_QUERIES_DOCS_URL = 'https://docs.powersync.com/client-sdks/watch-queries';
+/** Subscribing to Sync Streams from the app, for streams that don't auto-subscribe */
+export const SYNC_STREAMS_CLIENT_USAGE_DOCS_URL = 'https://docs.powersync.com/sync/streams/client-usage';
 
 export const CLIENT_SDK_LANGUAGES = [
   'typescript',

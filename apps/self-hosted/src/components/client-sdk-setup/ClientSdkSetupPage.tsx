@@ -40,7 +40,7 @@ export function ClientSdkSetupPage({ language, onLanguageChange }: ClientSdkSetu
   return (
     <PageLayout
       title="Read Setup"
-      description="Copy the generated schema and an authenticator, so your app downloads synced data."
+      description="Sync data from your source database into your app, then read it with live SQL queries."
       docsUrl={docsUrl}>
       {!connectionUrls.client && (
         <Alert>

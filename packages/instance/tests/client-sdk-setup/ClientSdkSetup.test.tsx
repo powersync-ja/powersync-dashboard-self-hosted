@@ -57,7 +57,7 @@ const chooseLanguage = async (user: ReturnType<typeof userEvent.setup>, label: s
 /** Only the Supabase authenticators use the Supabase client; the custom ones merely mention Supabase. */
 const SUPABASE_CLIENT = /supabase-js/;
 
-const schemaStep = () => screen.getByText(/Generated schema for the client-side SQLite database/).closest('li')!;
+const schemaStep = () => screen.getByText(/Copy the generated schema into your app/).closest('li')!;
 
 describe('ClientSdkSetup', () => {
   it('generates the TypeScript schema and an authenticator that points at the adapter’s client URL', async () => {
@@ -197,8 +197,48 @@ describe('ClientSdkSetup', () => {
       );
       expect(within(nextSteps()).getByRole('link', { name: 'Write Setup' })).toHaveAttribute('href', '#write-setup');
       expect(nextSteps()).toHaveTextContent(
-        'Before your app writes data, add a mutation uploader on the Write Setup page. Until then, synced data stops updating as soon as your app writes to the local database.'
+        'Before your app writes data, add a mutation uploader on the Write Setup page. Otherwise, synced data stops updating once your app writes.'
       );
+    });
+
+    it('points to the live queries docs for reading the synced data', () => {
+      renderWithInstanceData(<ClientSdkSetup nextStepLinks={nextStepLinks} />, { instanceData: deployedInstance() });
+
+      expect(within(nextSteps()).getByRole('link', { name: 'live queries' })).toHaveAttribute(
+        'href',
+        'https://docs.powersync.com/client-sdks/watch-queries'
+      );
+      expect(nextSteps()).toHaveTextContent(
+        'Build a reactive UI with live queries, which update in real time as local or synced data changes.'
+      );
+    });
+
+    it('points to subscribing for an instance on Sync Streams', async () => {
+      renderWithInstanceData(<ClientSdkSetup nextStepLinks={nextStepLinks} />, {
+        instanceData: deployedInstance({
+          syncConfig: {
+            active: { content: 'config:\n  edition: 3\nstreams:\n  todos:\n    query: SELECT * FROM todos\n' }
+          }
+        })
+      });
+
+      expect(await within(nextSteps()).findByRole('link', { name: 'Subscribe to the Sync Streams' })).toHaveAttribute(
+        'href',
+        'https://docs.powersync.com/sync/streams/client-usage'
+      );
+      expect(nextSteps()).toHaveTextContent(
+        'Subscribe to the Sync Streams your app needs. You can skip this for streams that auto-subscribe.'
+      );
+    });
+
+    it('leaves out subscribing for an instance on Sync Rules, which syncs without subscriptions', async () => {
+      renderWithInstanceData(<ClientSdkSetup nextStepLinks={nextStepLinks} />, { instanceData: deployedInstance() });
+
+      // The schema is generated from the sync config, so once it shows, the config's format is known.
+      await screen.findByTestId('file-schema.ts');
+      expect(
+        within(nextSteps()).queryByRole('link', { name: 'Subscribe to the Sync Streams' })
+      ).not.toBeInTheDocument();
     });
 
     it('leaves out the development token while the Supabase authenticator, which uses the session’s token, is shown', async () => {
@@ -235,10 +275,9 @@ describe('ClientSdkSetup', () => {
       const user = userEvent.setup();
       renderWithInstanceData(<ClientSdkSetup />, { instanceData: createInMemoryInstanceData() });
       const docsLink = () =>
-        within(screen.getByText(/Authenticator, which gives the PowerSync Client SDK/).closest('li')!).getByRole(
-          'link',
-          { name: /Learn more/ }
-        );
+        within(screen.getByText(/Copy the authenticator into your app/).closest('li')!).getByRole('link', {
+          name: /Learn more/
+        });
 
       expect(docsLink()).toHaveAttribute(
         'href',

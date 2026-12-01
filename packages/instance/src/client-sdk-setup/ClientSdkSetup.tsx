@@ -27,7 +27,9 @@ import {
   DEFAULT_CLIENT_SDK_LANGUAGE,
   getClientSdkLanguageConfig,
   isClientSdkLanguage,
-  SUPABASE_AUTH_DOCS_URL
+  LIVE_QUERIES_DOCS_URL,
+  SUPABASE_AUTH_DOCS_URL,
+  SYNC_STREAMS_CLIENT_USAGE_DOCS_URL
 } from './client-sdk-languages';
 import { buildClientSdkSetupFiles, type ClientSdkSetupFile } from './client-sdk-setup-files';
 import { ClientSdkSetupFilesViewer } from './ClientSdkSetupFilesViewer';
@@ -168,13 +170,13 @@ export function ClientSdkSetup({
 
       <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
         <li>
-          Generated schema for the client-side SQLite database, based on your {term}.{' '}
+          Copy the generated schema into your app. It defines your client-side SQLite database, based on your {term}.{' '}
           <DocsLink href={CLIENT_SCHEMA_DOCS_URL} />
           <ClientSdkStepStatus status={clientSchema} loadingText="Generating" errorText="Unable to Generate" />
         </li>
         <li>
-          Authenticator, which gives the PowerSync Client SDK a token so it can download data.{' '}
-          {/* Explains the authenticator rather than repeating the code below. Supabase has its own page. */}
+          Copy the authenticator into your app. It gives the PowerSync Client SDK a token, so your app can download
+          data. {/* Explains the authenticator rather than repeating the code below. Supabase has its own page. */}
           <DocsLink href={supabaseAuthenticator ? SUPABASE_AUTH_DOCS_URL : AUTHENTICATOR_DOCS_URL} />
           {authenticatorQuery.isError && (
             <ClientSdkStepStatus
@@ -195,7 +197,11 @@ export function ClientSdkSetup({
       {isLoadingFirstFile && <ClientSdkSetupFilesViewerSkeleton shouldFillHeight={shouldFillHeight} />}
 
       {nextStepLinks && (
-        <NextSteps links={nextStepLinks} isSupabaseAuthenticator={supabaseAuthenticator !== undefined} />
+        <NextSteps
+          links={nextStepLinks}
+          isSupabaseAuthenticator={supabaseAuthenticator !== undefined}
+          hasSyncStreams={syncConfigFormat === 'sync-streams'}
+        />
       )}
 
       {files.length > 0 && renderFilesFooter?.({ files, language: languageConfig })}
@@ -209,14 +215,17 @@ interface NextStepsProps {
   links: ClientSdkNextStepLinks;
   /** The Supabase authenticator returns the Supabase session's token, so there's no token to get first. */
   isSupabaseAuthenticator: boolean;
+  /** Sync Rules sync everything without subscriptions; only Sync Streams that don't auto-subscribe need one. */
+  hasSyncStreams: boolean;
 }
 
 /**
- * What to do once the files are in the app. The authenticator connects for downloads only, and an app
- * that writes to its local database without an uploader stops receiving synced data, so this points to
- * the uploader before the person finds out the hard way.
+ * What to do once the files are in the app: get a token, subscribe to streams, read the synced data with
+ * live queries, and add uploads. The authenticator connects for downloads only, and an app that writes to
+ * its local database without an uploader stops receiving synced data, so this points to the uploader
+ * before the person finds out the hard way.
  */
-function NextSteps({ links, isSupabaseAuthenticator }: NextStepsProps) {
+function NextSteps({ links, isSupabaseAuthenticator, hasSyncStreams }: NextStepsProps) {
   // The drawer can show this over the page that also shows it, so the heading id must be unique.
   const titleId = useId();
 
@@ -229,15 +238,40 @@ function NextSteps({ links, isSupabaseAuthenticator }: NextStepsProps) {
         <p>
           To start, have the authenticator return a{' '}
           {links.renderDevelopmentTokenLink({ label: 'development token', className: NEXT_STEP_LINK_CLASS_NAME })}. For
-          production, return a token from your auth provider instead.
+          production, return a token from your auth provider.
         </p>
       )}
-      <p>
-        Before your app writes data, add a mutation uploader on the{' '}
-        {links.renderWriteSetupLink({ label: 'Write Setup', className: NEXT_STEP_LINK_CLASS_NAME })} page. Until then,
-        synced data stops updating as soon as your app writes to the local database.
-      </p>
+      <ul className="list-disc list-inside space-y-1">
+        {hasSyncStreams && (
+          <li>
+            <NextStepDocsLink href={SYNC_STREAMS_CLIENT_USAGE_DOCS_URL}>Subscribe to the Sync Streams</NextStepDocsLink>{' '}
+            your app needs. You can skip this for streams that auto-subscribe.
+          </li>
+        )}
+        <li>
+          Build a reactive UI with <NextStepDocsLink href={LIVE_QUERIES_DOCS_URL}>live queries</NextStepDocsLink>, which
+          update in real time as local or synced data changes.
+        </li>
+        <li>
+          Before your app writes data, add a mutation uploader on the{' '}
+          {links.renderWriteSetupLink({ label: 'Write Setup', className: NEXT_STEP_LINK_CLASS_NAME })} page. Otherwise,
+          synced data stops updating once your app writes.
+        </li>
+      </ul>
     </section>
+  );
+}
+
+interface NextStepDocsLinkProps {
+  href: string;
+  children: ReactNode;
+}
+
+function NextStepDocsLink({ href, children }: NextStepDocsLinkProps) {
+  return (
+    <a className={NEXT_STEP_LINK_CLASS_NAME} href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
   );
 }
 

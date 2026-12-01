@@ -386,8 +386,8 @@ importers:
         specifier: ^0.1.1
         version: 0.1.1(@powersync/common@2.5.0)(@powersync/web@2.7.0(@powersync/common@2.5.0)(@powersync/shared-internals@1.6.0(@powersync/common@2.5.0)))(react@19.2.6)(srvx@1.0.8)(vite@7.3.3(@types/node@25.9.1)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.48.0)(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
       '@powersync/docs-content':
-        specifier: 0.0.1
-        version: 0.0.1
+        specifier: 0.0.0-dev-20261201151159
+        version: 0.0.0-dev-20261201151159
       '@powersync/service-sync-rules':
         specifier: 0.45.0
         version: 0.45.0
@@ -1918,9 +1918,9 @@ packages:
         optional: true
       vite:
         optional: true
-  '@powersync/docs-content@0.0.1':
+  '@powersync/docs-content@0.0.0-dev-20261201151159':
     resolution:
-      integrity: sha512-6taaaQA5HWTSbOVpttrOJCWnSEV2sOYlYytdCifEOKhcikT5jm04do2T72gr6gCNQrFArPOraMw3gMcIdzYZag==
+      integrity: sha512-WFPcpiRdS7rl4/iMTJS9q9aj7+afU+Iw5yA1QV4tY5ueD70dJaDZsjHLX28BSXjebhsqbsW2ADuUpZzYxc6wCg==
     engines:
       node: '>=18'
   '@powersync/service-jsonbig@0.17.14':
@@ -7881,7 +7881,7 @@ snapshots:
     - ocache
     - srvx
     - vue
-  '@powersync/docs-content@0.0.1': {}
+  '@powersync/docs-content@0.0.0-dev-20261201151159': {}
   '@powersync/service-jsonbig@0.17.14':
     dependencies:
       lossless-json: 2.0.11

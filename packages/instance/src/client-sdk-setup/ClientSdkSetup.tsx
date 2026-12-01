@@ -3,17 +3,7 @@
  * @module client-sdk-setup/ClientSdkSetup
  */
 
-import {
-  cn,
-  Field,
-  FieldLabel,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@powersync-dashboard/ui';
-import { ExternalLink } from 'lucide-react';
+import { cn } from '@powersync-dashboard/ui';
 import { type ReactNode, useId, useState } from 'react';
 import { useInstanceData } from '../instance-data/InstanceDataProvider';
 import { useSyncConfigFormat } from '../sync-config/data/sync-config-query';
@@ -21,21 +11,21 @@ import { syncConfigTerm } from '../sync-config/terminology';
 import {
   AUTHENTICATOR_DOCS_URL,
   CLIENT_SCHEMA_DOCS_URL,
-  CLIENT_SDK_LANGUAGE_CONFIGS,
   type ClientSdkLanguage,
   type ClientSdkLanguageConfig,
   DEFAULT_CLIENT_SDK_LANGUAGE,
   getClientSdkLanguageConfig,
-  isClientSdkLanguage,
   LIVE_QUERIES_DOCS_URL,
   SUPABASE_AUTH_DOCS_URL,
   SYNC_STREAMS_CLIENT_USAGE_DOCS_URL
 } from './client-sdk-languages';
 import { buildClientSdkSetupFiles, type ClientSdkSetupFile } from './client-sdk-setup-files';
+import { ClientSdkLanguageSelect } from './ClientSdkLanguageSelect';
 import { ClientSdkSetupFilesViewer } from './ClientSdkSetupFilesViewer';
 import { ClientSdkSetupFilesViewerSkeleton } from './ClientSdkSetupFilesViewerSkeleton';
 import { ClientSdkStepStatus } from './ClientSdkStepStatus';
 import { useClientConnectionSnippetQuery } from './data/client-connection-snippet-query';
+import { LearnMoreLink } from './LearnMoreLink';
 import { SupabaseAuthToggle } from './SupabaseAuthToggle';
 import { useClientSchema } from './useClientSchema';
 import { useRememberedClientSdkLanguage } from './useRememberedClientSdkLanguage';
@@ -121,12 +111,10 @@ export function ClientSdkSetup({
   });
   const isLoadingFirstFile = files.length === 0 && (authenticatorQuery.isPending || clientSchema.status === 'loading');
 
-  const handleLanguageChange = (value: string) => {
-    if (isClientSdkLanguage(value)) {
-      setSelectedLanguage(value);
-      rememberLanguage(value);
-      onLanguageChange?.(value);
-    }
+  const handleLanguageChange = (language: ClientSdkLanguage) => {
+    setSelectedLanguage(language);
+    rememberLanguage(language);
+    onLanguageChange?.(language);
   };
 
   const handleSupabaseChange = (isChecked: boolean) => {
@@ -137,26 +125,7 @@ export function ClientSdkSetup({
     // Filling the page, it keeps the Sync Config editor's extra space under the viewer.
     <div className={cn('flex flex-col gap-4', shouldFillHeight && 'flex-1 pb-6')}>
       <div className="flex items-center justify-between gap-4">
-        {/* Sized to its content: a horizontal Field stretches its label, which would push the select to the far edge. */}
-        <Field orientation="horizontal" className="w-auto">
-          <FieldLabel htmlFor="client-sdk-language-select" className="text-sm font-semibold">
-            Select Your App Language
-          </FieldLabel>
-          <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
-            <SelectTrigger id="client-sdk-language-select">
-              <SelectValue placeholder="Select language" />
-            </SelectTrigger>
-            {/* Popper keeps the list under the trigger; item-aligned would open it wherever the selected item sits. */}
-            <SelectContent position="popper" side="bottom">
-              {CLIENT_SDK_LANGUAGE_CONFIGS.map((language) => (
-                <SelectItem key={language.key} value={language.key}>
-                  <img src={language.icon} alt="" className="size-4" />
-                  {language.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+        <ClientSdkLanguageSelect language={selectedLanguage} onLanguageChange={handleLanguageChange} />
         {renderLanguageAction?.(languageConfig)}
       </div>
 
@@ -171,13 +140,13 @@ export function ClientSdkSetup({
       <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
         <li>
           Copy the generated schema into your app. It defines your client-side SQLite database, based on your {term}.{' '}
-          <DocsLink href={CLIENT_SCHEMA_DOCS_URL} />
+          <LearnMoreLink href={CLIENT_SCHEMA_DOCS_URL} />
           <ClientSdkStepStatus status={clientSchema} loadingText="Generating" errorText="Unable to Generate" />
         </li>
         <li>
           Copy the authenticator into your app. It gives the PowerSync Client SDK a token, so your app can download
           data. {/* Explains the authenticator rather than repeating the code below. Supabase has its own page. */}
-          <DocsLink href={supabaseAuthenticator ? SUPABASE_AUTH_DOCS_URL : AUTHENTICATOR_DOCS_URL} />
+          <LearnMoreLink href={supabaseAuthenticator ? SUPABASE_AUTH_DOCS_URL : AUTHENTICATOR_DOCS_URL} />
           {authenticatorQuery.isError && (
             <ClientSdkStepStatus
               status={{ status: 'error', message: 'The code example could not be loaded.' }}
@@ -271,22 +240,6 @@ function NextStepDocsLink({ href, children }: NextStepDocsLinkProps) {
   return (
     <a className={NEXT_STEP_LINK_CLASS_NAME} href={href} target="_blank" rel="noopener noreferrer">
       {children}
-    </a>
-  );
-}
-
-interface DocsLinkProps {
-  href: string;
-}
-
-function DocsLink({ href }: DocsLinkProps) {
-  return (
-    <a
-      className="underline cursor-pointer hover:text-foreground inline-flex items-center gap-1"
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer">
-      Learn more <ExternalLink className="size-3.5" />
     </a>
   );
 }

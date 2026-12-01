@@ -3,7 +3,6 @@ import {
   useWritePathSelection,
   WRITE_PATH_OVERVIEW_DOCS_URL,
   WriteBackendSelector,
-  WritePathOverview,
   WritePathSteps
 } from '@powersync-dashboard/instance/write-path';
 import { Alert, AlertDescription, AlertTitle, PageLayout, PromptCard } from '@powersync-dashboard/ui';
@@ -20,7 +19,7 @@ export function WriteEndpointPage() {
   return (
     <PageLayout
       title="Write Setup"
-      description="Set up how your app's local mutations reach your source database."
+      description="Upload your app's local mutations to your backend, which applies them to your source database."
       docsUrl={WRITE_PATH_OVERVIEW_DOCS_URL}>
       {!connectionUrls.client && (
         <Alert>
@@ -32,8 +31,6 @@ export function WriteEndpointPage() {
           </AlertDescription>
         </Alert>
       )}
-
-      <WritePathOverview writeBackend={writeBackend} />
 
       <WriteBackendSelector writeBackend={writeBackend} onWriteBackendChange={selectWriteBackend} />
 

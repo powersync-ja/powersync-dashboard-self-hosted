@@ -23,11 +23,11 @@ describe('Write Setup', () => {
 
     renderApp('/instance/write-setup');
 
-    expect(await screen.findByRole('radiogroup', { name: 'Write Backend' })).toBeInTheDocument();
+    expect(await screen.findByRole('radiogroup', { name: 'Backend' })).toBeInTheDocument();
     for (const radio of screen.getAllByRole('radio')) {
       expect(radio).not.toBeChecked();
     }
-    expect(screen.getAllByText('Choose a Write Backend above.')).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: /Learn more/ }), 'no steps until a backend is picked').toBeNull();
   });
 
   it('shows the reference uploader filled with the public client URL', async () => {
@@ -36,7 +36,7 @@ describe('Write Setup', () => {
     const { user } = renderApp('/instance/write-setup', { clientUrl: 'https://sync.customer.example' });
 
     await user.click(await screen.findByRole('radio', { name: /^Reference Implementation/ }));
-    await user.click(screen.getByRole('combobox', { name: 'App Language' }));
+    await user.click(screen.getByRole('combobox', { name: /Select Your App Language/i }));
     await user.click(screen.getByRole('option', { name: 'TypeScript' }));
 
     await waitFor(() => expect(uploaderFile()).toContain('https://sync.customer.example'));
@@ -51,7 +51,7 @@ describe('Write Setup', () => {
     await user.click(await screen.findByRole('radio', { name: /^Existing API/ }));
 
     expect(screen.getByRole('button', { name: 'Copy Prompt' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'App Language' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /Select Your App Language/i })).not.toBeInTheDocument();
   });
 
   it('says when no public client URL is configured', async () => {

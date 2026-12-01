@@ -5,7 +5,6 @@
 
 import {
   Badge,
-  cn,
   Field,
   FieldContent,
   FieldDescription,
@@ -56,51 +55,50 @@ export function WriteBackendSelector({ writeBackend, onWriteBackendChange }: Wri
   };
 
   return (
-    // gap-3 is the spacing FieldSet gives a direct radio group; the wrapper below hides that group from it.
-    <FieldSet className="gap-3">
-      <FieldLegend>Choose Your Setup</FieldLegend>
-      <FieldDescription>
-        Pick the option that matches your backend. Each option covers both parts: step 1 sets up your write endpoint,
-        and step 2 connects your app to it.
-      </FieldDescription>
-      {/*
-        One wrapper for the choices and the Supabase routes, so the fieldset always has the same three
-        children. FieldDescription pulls itself up only while it is second to last (nth-last-2), and
-        a fourth child appearing would drop the description and everything under it.
-      */}
-      <div className="flex flex-col gap-3">
-        <RadioGroup
-          aria-label="Write Backend"
-          value={choice}
-          onValueChange={handleChoiceChange}
-          className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {OWN_BACKENDS.map((backend) => (
-            <BackendCard key={backend.key} backend={backend} />
-          ))}
-          <ChoiceCard
-            value={SUPABASE_CHOICE}
-            icon={<SupabaseLogo />}
-            title="Supabase"
-            description="Your database is Supabase Postgres. Pick PostgREST or an Edge Function next."
-          />
-        </RadioGroup>
+    <div className="flex flex-col gap-4">
+      {/* The two parts every backend option sets up, which the numbered steps follow. */}
+      <p className="text-sm text-muted-foreground">
+        You set up two parts: a write endpoint in your backend that applies mutations to your source database, and a
+        mutation uploader in your app that uploads them to it.
+      </p>
+      <FieldSet className="gap-3">
+        <FieldLegend variant="label" className="font-semibold">
+          Select Your Backend
+        </FieldLegend>
+        <div className="flex flex-col gap-3">
+          <RadioGroup
+            aria-label="Backend"
+            value={choice}
+            onValueChange={handleChoiceChange}
+            className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {OWN_BACKENDS.map((backend) => (
+              <BackendCard key={backend.key} backend={backend} />
+            ))}
+            <ChoiceCard
+              value={SUPABASE_CHOICE}
+              icon={<SupabaseLogo />}
+              title="Supabase"
+              description="Your source database is Supabase Postgres."
+            />
+          </RadioGroup>
 
-        {isSupabaseChosen && (
-          <div className="flex flex-col gap-2 rounded-md border bg-muted/40 p-3">
-            <span className="text-sm font-medium">Supabase Write Backend</span>
-            <RadioGroup
-              aria-label="Supabase Write Backend"
-              value={writeBackend ?? ''}
-              onValueChange={handleSupabaseBackendChange}
-              className="grid gap-3 md:grid-cols-2">
-              {SUPABASE_BACKENDS.map((backend) => (
-                <BackendCard key={backend.key} backend={backend} />
-              ))}
-            </RadioGroup>
-          </div>
-        )}
-      </div>
-    </FieldSet>
+          {isSupabaseChosen && (
+            <div className="flex flex-col gap-2 rounded-md border bg-muted/40 p-3">
+              <span className="text-sm font-semibold">Select Your Supabase Option</span>
+              <RadioGroup
+                aria-label="Supabase Option"
+                value={writeBackend ?? ''}
+                onValueChange={handleSupabaseBackendChange}
+                className="grid gap-3 md:grid-cols-2">
+                {SUPABASE_BACKENDS.map((backend) => (
+                  <BackendCard key={backend.key} backend={backend} />
+                ))}
+              </RadioGroup>
+            </div>
+          )}
+        </div>
+      </FieldSet>
+    </div>
   );
 }
 
@@ -115,13 +113,7 @@ function BackendCard({ backend }: BackendCardProps) {
       title={backend.label}
       badge={backend.badge}
       description={backend.description}
-      note={
-        backend.note && (
-          <FieldDescription className={cn(backend.note.tone === 'success' && 'text-success')}>
-            {backend.note.text}
-          </FieldDescription>
-        )
-      }
+      note={backend.note && <FieldDescription>{backend.note}</FieldDescription>}
     />
   );
 }

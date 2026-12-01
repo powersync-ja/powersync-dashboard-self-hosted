@@ -5,7 +5,6 @@ import { createInMemoryInstanceData } from '../../src/testing';
 import { useInstanceData } from '../../src/instance-data/InstanceDataProvider';
 import { useWritePathSelection } from '../../src/write-path/useWritePathSelection';
 import { WriteBackendSelector } from '../../src/write-path/WriteBackendSelector';
-import { WritePathOverview } from '../../src/write-path/WritePathOverview';
 import { type WritePathPrompt, WritePathSteps } from '../../src/write-path/WritePathSteps';
 import { renderWithInstanceData } from '../lib/render';
 
@@ -18,14 +17,14 @@ vi.mock('@powersync-dashboard/ui/monaco', () => ({
 
 const CLIENT_URL = 'https://client.example.com';
 const PLACEHOLDER = '[Your PowerSync instance URL or self-hosted endpoint]';
+const WRITE_PATH_DOCS = 'https://docs.powersync.com/handling-writes/write-path';
 
-/** Composes the feature the way an app's Write Endpoint page does. */
+/** Composes the feature the way an app's Write Setup page does. */
 function WritePathHarness({ onPrompt }: { onPrompt?: (prompt: WritePathPrompt) => void }) {
   const { connectionUrls } = useInstanceData();
   const { writeBackend, language, selectWriteBackend, selectLanguage } = useWritePathSelection();
   return (
     <>
-      <WritePathOverview writeBackend={writeBackend} />
       <WriteBackendSelector writeBackend={writeBackend} onWriteBackendChange={selectWriteBackend} />
       <WritePathSteps
         writeBackend={writeBackend}
@@ -47,11 +46,15 @@ const instance = (overrides: Parameters<typeof createInMemoryInstanceData>[0] = 
 
 const backendRadio = (name: string) => screen.getByRole('radio', { name: new RegExp(name, 'i') });
 const supabaseChoice = () =>
-  within(screen.getByRole('radiogroup', { name: 'Write Backend' })).getByRole('radio', {
-    name: /^Supabase Your database/
+  within(screen.getByRole('radiogroup', { name: 'Backend' })).getByRole('radio', {
+    name: /^Supabase Your source database/
   });
-const languageSelect = () => screen.getByRole('combobox', { name: 'App Language' });
-const step = (title: string) => screen.getByText(title).closest('[data-slot=card]') as HTMLElement;
+const languageSelect = () => screen.getByRole('combobox', { name: /Select Your App Language/i });
+/** The numbered steps: Step 1 sets up the backend, Step 2 the app. */
+const steps = () => within(screen.getByRole('list')).getAllByRole('listitem');
+const setupStep = () => steps()[0]!;
+const clientStep = () => steps()[1]!;
+const learnMore = (step: HTMLElement) => within(step).getByRole('link', { name: /Learn more/ });
 
 const chooseLanguage = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
   await user.click(languageSelect());
@@ -59,20 +62,22 @@ const chooseLanguage = async (user: ReturnType<typeof userEvent.setup>, label: s
 };
 
 describe('Write Path guide', () => {
-  it('asks for a Write Backend before showing either step', () => {
+  it('asks for a Write Backend before showing the steps', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
-    expect(within(step('Set Up Your Write Endpoint')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
-    expect(within(step('Add the Uploader to Your App')).getByText('Choose a Write Backend above.')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'App Language' }), 'no uploader to pick a language for').toBeNull();
+    expect(screen.queryByRole('list'), 'no steps until a backend is picked').toBeNull();
+    expect(
+      screen.queryByRole('combobox', { name: /Select Your App Language/i }),
+      'no uploader to pick a language for'
+    ).toBeNull();
   });
 
-  it('offers four choices, with Supabase’s routes hidden until Supabase is picked', () => {
+  it('offers four choices, with Supabase’s options hidden until Supabase is picked', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
-    const choices = within(screen.getByRole('radiogroup', { name: 'Write Backend' })).getAllByRole('radio');
+    const choices = within(screen.getByRole('radiogroup', { name: 'Backend' })).getAllByRole('radio');
     expect(choices).toHaveLength(4);
-    expect(screen.queryByRole('radiogroup', { name: 'Supabase Write Backend' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Supabase Option' })).toBeNull();
   });
 
   it('starts an instance that uses Supabase auth on Supabase PostgREST', () => {
@@ -80,20 +85,13 @@ describe('Write Path guide', () => {
 
     expect(supabaseChoice()).toBeChecked();
     expect(backendRadio('Supabase PostgREST')).toBeChecked();
-    const setupStep = step('Use Supabase as Your Write Endpoint');
-    expect(setupStep).toHaveTextContent(/nothing to deploy/);
-    expect(within(setupStep).getByRole('link', { name: /Supabase PostgREST/ })).toHaveAttribute(
-      'href',
-      'https://docs.powersync.com/handling-writes/write-path/supabase-postgrest'
-    );
-    expect(within(setupStep).getByRole('link', { name: /Row Level Security/ })).toHaveAttribute(
-      'href',
-      'https://supabase.com/docs/guides/database/postgres/row-level-security'
-    );
-    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Supabase uploader writes queued mutations/);
+    expect(setupStep()).toHaveTextContent(/row level security policies allow your app’s mutations/);
+    expect(setupStep()).toHaveTextContent(/nothing to deploy/);
+    expect(learnMore(setupStep())).toHaveAttribute('href', `${WRITE_PATH_DOCS}/supabase-postgrest`);
+    expect(clientStep()).toHaveTextContent(/writes queued mutations to your Supabase tables/);
   });
 
-  it('opens Supabase’s routes on its most common one, and switches to the Edge Function', async () => {
+  it('opens Supabase’s options on its most common one, and switches to the Edge Function', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
@@ -103,19 +101,14 @@ describe('Write Path guide', () => {
     await user.click(backendRadio('Supabase Edge Function'));
     expect(backendRadio('Supabase Edge Function')).toBeChecked();
     expect(supabaseChoice(), 'Supabase stays picked').toBeChecked();
-    expect(
-      within(step('Deploy the Edge Function')).getByRole('link', { name: /Supabase Edge Function/ })
-    ).toBeInTheDocument();
-    expect(
-      within(step('Deploy the Edge Function')).getByRole('link', { name: /Row Level Security/ })
-    ).toBeInTheDocument();
-    expect(step('Add the Uploader to Your App')).toHaveTextContent(/uploads queued mutations to your Edge Function/);
-    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Use it with the Supabase authenticator/);
+    expect(setupStep()).toHaveTextContent(/Deploy the reference write endpoint as an Edge Function/);
+    expect(learnMore(setupStep())).toHaveAttribute('href', `${WRITE_PATH_DOCS}/supabase-edge-function`);
+    expect(clientStep()).toHaveTextContent(/Pass it the Supabase authenticator from Read Setup/);
     expect(await screen.findByTestId('file-PowerSyncUploader.ts'), 'the reference uploader').toBeInTheDocument();
     expect(screen.queryByTestId('file-SupabaseUploader.ts')).toBeNull();
   });
 
-  it('shows each Supabase route’s badge and trade-off', async () => {
+  it('shows each Supabase option’s badge and trade-off', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
@@ -134,59 +127,30 @@ describe('Write Path guide', () => {
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
     await user.click(backendRadio('Reference Implementation'));
-    expect(languageSelect(), 'TypeScript, as Client SDK Setup starts').toHaveTextContent('TypeScript');
+    expect(languageSelect(), 'TypeScript, as Read Setup starts').toHaveTextContent('TypeScript');
 
     const uploader = await screen.findByTestId('file-PowerSyncUploader.ts');
     expect(uploader).toHaveTextContent(CLIENT_URL);
     expect(uploader).not.toHaveTextContent(PLACEHOLDER);
     expect(uploader).not.toHaveTextContent('supabase-js');
-    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Uses the authenticator from Read Setup/);
-    expect(
-      within(step('Deploy the Reference API')).getByRole('link', { name: /Reference Write Implementation/ })
-    ).toBeInTheDocument();
+    expect(setupStep()).toHaveTextContent(/Deploy the reference write endpoint in front of your source database/);
+    expect(learnMore(setupStep())).toHaveAttribute('href', `${WRITE_PATH_DOCS}/reference-write-implementation`);
+    expect(clientStep()).toHaveTextContent(/using the authenticator from Read Setup/);
   });
 
   it.each([
-    ['Supabase PostgREST', 'Uploader Examples', 'supabase-postgrest#uploader-examples'],
-    ['Supabase Edge Function', 'Connect Your App', 'supabase-edge-function#connect-your-app'],
-    ['Existing API', 'What uploadData() Must Do', 'existing-api#what-uploaddata-must-do'],
-    ['Reference Implementation', 'Connect Your App', 'reference-write-implementation#connect-your-app'],
-    ['Own Stack', 'Connect Your App', 'reference-write-implementation#connect-your-app']
-  ])('links Step 2 for %s to the docs that explain its code', async (backend, label, path) => {
+    ['Supabase PostgREST', 'supabase-postgrest#uploader-examples'],
+    ['Supabase Edge Function', 'supabase-edge-function#connect-your-app'],
+    ['Existing API', 'existing-api#what-uploaddata-must-do'],
+    ['Reference Implementation', 'reference-write-implementation#connect-your-app'],
+    ['Own Stack', 'reference-write-implementation#connect-your-app']
+  ])('links Step 2 for %s to the docs that explain its code', async (backend, path) => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
 
     await user.click(backendRadio(backend));
 
-    expect(within(step('Add the Uploader to Your App')).getByRole('link', { name: label })).toHaveAttribute(
-      'href',
-      `https://docs.powersync.com/handling-writes/write-path/${path}`
-    );
-  });
-
-  it('keeps one diagram, switching it to the chosen Write Backend’s when the docs draw one', async () => {
-    const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
-    const diagram = () => {
-      const images = screen.getAllByRole('img');
-      expect(images, 'the page has one diagram').toHaveLength(1);
-      return images[0];
-    };
-
-    expect(diagram(), 'PostgREST has no diagram of its own').toHaveAccessibleName(/^The Write Path:/);
-    expect(screen.getByText(/^The Write Path, from your app’s local database/)).toBeInTheDocument();
-
-    await user.click(backendRadio('Supabase Edge Function'));
-    expect(diagram()).toHaveAccessibleName(/Supabase Edge Function/);
-    expect(screen.getByText('The Write Path with the Supabase Edge Function.')).toBeInTheDocument();
-
-    await user.click(backendRadio('Reference Implementation'));
-    expect(diagram()).toHaveAccessibleName(/reference write endpoint, a Node\.js server/);
-
-    await user.click(backendRadio('Existing API'));
-    expect(diagram(), 'back to the general Write Path').toHaveAccessibleName(/^The Write Path:/);
-    expect(screen.queryByText(/The Write Path with the/)).toBeNull();
-    expect(screen.getByText(/^The Write Path, from your app’s local database/)).toBeInTheDocument();
+    expect(learnMore(clientStep())).toHaveAttribute('href', `${WRITE_PATH_DOCS}/${path}`);
   });
 
   it('shows the Supabase uploader and the PowerSync URL to configure for PostgREST', async () => {
@@ -196,8 +160,8 @@ describe('Write Path guide', () => {
     await chooseLanguage(user, 'TypeScript');
 
     expect(await screen.findByTestId('file-SupabaseUploader.ts')).toHaveTextContent('supabase-js');
-    expect(step('Add the Uploader to Your App')).toHaveTextContent(/Uses the Supabase authenticator from Read Setup/);
-    expect(within(step('Add the Uploader to Your App')).getByText(CLIENT_URL)).toBeInTheDocument();
+    expect(clientStep()).toHaveTextContent(/using the Supabase authenticator from Read Setup/);
+    expect(screen.getByText(CLIENT_URL)).toBeInTheDocument();
   });
 
   it('falls back to the reference uploader, and says so, for an SDK without a Supabase uploader', async () => {
@@ -207,10 +171,9 @@ describe('Write Path guide', () => {
     await chooseLanguage(user, 'Rust');
 
     expect(await screen.findByTestId('file-src/uploader.rs')).toHaveTextContent(CLIENT_URL);
-    expect(screen.getByText(/There’s no Supabase uploader for Rust yet/)).toHaveTextContent(
-      /works with the Supabase Edge Function route instead/
-    );
-    expect(step('Add the Uploader to Your App')).not.toHaveTextContent(/Uses the authenticator from Read Setup/);
+    expect(clientStep()).toHaveTextContent(/There’s no Supabase uploader for Rust yet/);
+    expect(clientStep()).toHaveTextContent(/works with the Supabase Edge Function option instead/);
+    expect(screen.queryByText(CLIENT_URL), 'the reference uploader has the URL in its code').toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Switch to Edge Function' }));
 
@@ -225,10 +188,9 @@ describe('Write Path guide', () => {
     await chooseLanguage(user, 'Rust');
 
     expect(await screen.findByTestId('file-src/uploader.rs')).toBeInTheDocument();
-    const clientStep = step('Add the Uploader to Your App');
-    expect(clientStep).toHaveTextContent(/There’s no Supabase authenticator for Rust yet/);
-    expect(clientStep).not.toHaveTextContent(/Use it with the Supabase authenticator from Read Setup/);
-    expect(within(clientStep).getByRole('link', { name: /Supabase Auth/ })).toHaveAttribute(
+    expect(clientStep()).toHaveTextContent(/There’s no Supabase authenticator for Rust yet/);
+    expect(clientStep()).not.toHaveTextContent(/Pass it the Supabase authenticator from Read Setup/);
+    expect(learnMore(clientStep())).toHaveAttribute(
       'href',
       'https://docs.powersync.com/configuration/auth/supabase-auth#standard-supabase-auth'
     );
@@ -241,31 +203,29 @@ describe('Write Path guide', () => {
 
     await user.click(backendRadio('Existing API'));
 
-    expect(within(step('Add the Uploader to Your App')).getByTestId('prompt-existing-api')).toBeInTheDocument();
-    const setupStep = step('Use Your Existing API');
-    expect(setupStep.querySelector('[data-slot=card-content]'), 'nothing to set up, so only the header').toBeNull();
-    expect(within(setupStep).getByRole('link', { name: /What Your API Must Do/ })).toHaveAttribute(
-      'href',
-      'https://docs.powersync.com/handling-writes/write-path/existing-api#what-your-api-must-do'
-    );
-    expect(step('Add the Uploader to Your App')).toHaveTextContent(
-      /Write a mutation uploader that uploads queued mutations/
-    );
+    expect(screen.getByTestId('prompt-existing-api')).toBeInTheDocument();
+    expect(learnMore(setupStep())).toHaveAttribute('href', `${WRITE_PATH_DOCS}/existing-api#what-your-api-must-do`);
+    expect(clientStep()).toHaveTextContent(/Write a mutation uploader that uploads queued mutations to your API/);
     expect(onPrompt).toHaveBeenCalledWith(expect.objectContaining({ prompt: expect.stringContaining('uploadData') }));
     expect(screen.queryByTestId(/^file-/)).toBeNull();
-    expect(screen.queryByRole('combobox', { name: 'App Language' }), 'the prompt works in any language').toBeNull();
+    expect(
+      screen.queryByRole('combobox', { name: /Select Your App Language/i }),
+      'the prompt works in any language'
+    ).toBeNull();
   });
 
-  it('gives Own Stack the build-your-own-backend prompt', async () => {
+  it('gives Own Stack the build-your-own-backend prompt and the reference uploader', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
 
     await user.click(backendRadio('Own Stack'));
 
-    expect(within(step('Build Your Write Endpoint')).getByTestId('prompt-build-your-own-backend')).toBeInTheDocument();
+    expect(screen.getByTestId('prompt-build-your-own-backend')).toBeInTheDocument();
+    expect(learnMore(setupStep())).toHaveAttribute('href', `${WRITE_PATH_DOCS}/build-your-own-write-endpoint`);
+    expect(await screen.findByTestId('file-PowerSyncUploader.ts')).toBeInTheDocument();
   });
 
-  it('opens on the language Client SDK Setup remembered for the instance', async () => {
+  it('opens on the language Read Setup remembered for the instance', async () => {
     localStorage.setItem('powersync-dashboard:client-sdk-language:instance_1', 'dart');
     renderWithInstanceData(<WritePathHarness />, {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
@@ -283,7 +243,7 @@ describe('Write Path guide', () => {
     expect(localStorage.getItem('powersync-dashboard:client-sdk-language:instance_1')).toBeNull();
   });
 
-  it('remembers the language picked here for Client SDK Setup', async () => {
+  it('remembers the language picked here for Read Setup', async () => {
     const user = userEvent.setup();
     renderWithInstanceData(<WritePathHarness />, {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })

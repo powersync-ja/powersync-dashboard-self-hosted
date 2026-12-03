@@ -33,8 +33,9 @@ export function InfoTooltip({ children, label = 'More information', docsUrl }: I
       <TooltipContent className="max-w-75 text-wrap [&_code]:bg-background/15 [&_code]:py-0 [&_code]:text-[0.6875rem] [&_code]:text-current">
         {children}
         {docsUrl && (
-          <>
-            {' '}
+          // Learn more stays on a line with the last word, held by a no-break space, rather than wrapping alone.
+          <span className="whitespace-nowrap">
+            {'\u00A0'}
             <a
               href={docsUrl}
               target="_blank"
@@ -42,7 +43,7 @@ export function InfoTooltip({ children, label = 'More information', docsUrl }: I
               className="inline-flex items-center gap-1 underline underline-offset-2">
               Learn more <ExternalLink className="size-3" />
             </a>
-          </>
+          </span>
         )}
       </TooltipContent>
     </Tooltip>

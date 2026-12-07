@@ -70,15 +70,14 @@ describe('self-hosted Sync Test', () => {
     expect(router.state.location.href).toBe('/instance/sync-test');
   });
 
-  it('reports a malformed token before opening a client and clears the error when edited', async () => {
+  it('reports a malformed token as it is typed, without opening a client, and clears the error when edited', async () => {
     arrangeService();
     const { user } = renderApp('/instance/sync-test');
     const field = await screen.findByLabelText('Client Token');
     await user.type(field, 'malformed');
-    await user.click(screen.getByRole('button', { name: 'Connect' }));
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field).toHaveAccessibleDescription(/Enter a client JWT/);
-    expect(connect).not.toHaveBeenCalled();
+    expect(field).toHaveAccessibleDescription(/Not a JWT/);
+    expect(screen.getByRole('button', { name: 'Connect' })).toBeDisabled();
     await user.clear(field);
     expect(field).toHaveAttribute('aria-invalid', 'false');
   });

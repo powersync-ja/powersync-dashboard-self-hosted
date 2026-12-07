@@ -11,7 +11,12 @@ import {
   useSyncTestConnect
 } from '@powersync-dashboard/instance/sync-test';
 import { deleteDiagnosticsDatabase } from '@powersync-dashboard/instance/sync-test/database';
-import { ConnectionParametersField } from '@powersync-dashboard/instance/sync-test/parameters';
+import {
+  ClientTokenField,
+  ConnectionParametersField,
+  readAuthParameters,
+  readClientToken
+} from '@powersync-dashboard/instance/sync-test/parameters';
 import {
   Alert,
   AlertDescription,
@@ -19,20 +24,14 @@ import {
   Card,
   CardContent,
   CardFooter,
-  Field,
   FieldDescription,
-  FieldError,
   FieldGroup,
-  FieldLabel,
-  Input,
   LoadingButton,
   PageLayout
 } from '@powersync-dashboard/ui';
 import { Link } from '@tanstack/react-router';
-import { jwtDecode } from 'jwt-decode';
 import { ExternalLink, Plug, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { z } from 'zod';
 import { SYNC_TEST_DOCS_URL, DEVELOPMENT_TOKEN_DOCS_URL } from '~/components/sync-test/SyncTest.constants';
 
 export function SyncTestPage() {
@@ -69,24 +68,13 @@ const DocsLink = () => (
   </a>
 );
 
-const claims = z.object({ sub: z.union([z.string().min(1), z.number()]).transform(String) });
-
-/** The subject labels the client in DevTools. The Service verifies the JWT when the client connects. */
-function readSubject(token: string): string | undefined {
-  try {
-    return claims.safeParse(jwtDecode(token)).data?.sub;
-  } catch {
-    return undefined;
-  }
-}
-
 interface ClientTokenSessionProps {
   endpoint: string;
 }
 
 function ClientTokenSession({ endpoint }: ClientTokenSessionProps) {
   const { session, sessionKey, connect, disconnect, error } = useDiagnosticsSession();
-  const { isEmpty, isPending } = useDeployedSyncConfig();
+  const { data: syncConfig, isEmpty, isPending } = useDeployedSyncConfig();
   const format = useSyncConfigFormat();
   // Without a secure context the page shows no form, so it has no column types to read.
   const isSecureContext = window.isSecureContext;
@@ -96,19 +84,13 @@ function ClientTokenSession({ endpoint }: ClientTokenSessionProps) {
     isFormShown: isSecureContext && !session && !isEmpty && !isPending
   });
   const [token, setToken] = useState('');
-  const [tokenError, setTokenError] = useState('');
-  const canConnect =
-    token.trim().length > 0 && !client.isConnecting && !isPending && !isEmpty && !client.isWaitingForKinds;
+  // The subject labels the client in DevTools. The Service verifies the JWT when the client connects.
+  const { jwt, subject } = readClientToken(token);
+  const canConnect = !!subject && !client.isConnecting && !isPending && !isEmpty && !client.isWaitingForKinds;
 
   const handleConnect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canConnect) return;
-    const jwt = token.trim();
-    const subject = readSubject(jwt);
-    if (!subject) {
-      setTokenError('Enter a client JWT with a user ID in the sub claim.');
-      return;
-    }
+    if (!canConnect || !subject) return;
     await client.connect({ endpoint, getToken: () => jwt, subject });
   };
 
@@ -151,28 +133,19 @@ function ClientTokenSession({ endpoint }: ClientTokenSessionProps) {
         <CardContent>
           <FieldGroup>
             <div className="grid gap-7 lg:grid-cols-2">
-              <Field data-invalid={!!tokenError}>
-                <FieldLabel htmlFor="sync-test-token">Client Token</FieldLabel>
-                <Input
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  id="sync-test-token"
-                  required
-                  aria-invalid={!!tokenError}
-                  aria-describedby={tokenError ? 'sync-test-token-error' : 'sync-test-token-help'}
-                  disabled={client.isConnecting}
-                  value={token}
-                  onChange={(event) => {
-                    setToken(event.target.value);
-                    setTokenError('');
-                  }}
-                />
-                <FieldDescription id="sync-test-token-help">
-                  Paste the JWT your app uses to sync with {endpoint}. <br /> See <DocsLink /> for how to generate one.
-                </FieldDescription>
-                {tokenError && <FieldError id="sync-test-token-error">{tokenError}</FieldError>}
-              </Field>
+              <ClientTokenField
+                id="sync-test-token"
+                value={token}
+                onChange={setToken}
+                disabled={client.isConnecting}
+                reads={readAuthParameters(syncConfig?.parsed)}
+                description={
+                  <FieldDescription>
+                    Paste the JWT your app uses to sync with {endpoint}. <br /> See <DocsLink /> for how to generate
+                    one.
+                  </FieldDescription>
+                }
+              />
               <ConnectionParametersField
                 parameters={client.parameters}
                 onChange={client.setParameters}

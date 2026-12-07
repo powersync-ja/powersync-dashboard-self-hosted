@@ -1,5 +1,15 @@
 export { ConnectionParametersField } from './ConnectionParametersField';
-export { ParameterRowsField } from './ParameterRowsField';
+export { KeyInput, ParameterRowsField } from './ParameterRowsField';
+export { ParameterGroup } from './ParameterGroup';
+export { ClientTokenField, readClientToken, type ClientToken } from './ClientTokenField';
+export { TokenClaimsDialog } from './TokenClaimsDialog';
+export { decodeJwt, readJwtSubject, type DecodedJwt } from './jwt';
+export {
+  hasAuthParameter,
+  PARAMETERS_CLAIM_PREFIX,
+  readAuthParameters,
+  type AuthParameterReads
+} from './authParameters';
 export { useConnectionParameterHints } from './useConnectionParameterHints';
 export {
   compileSyncPlan,

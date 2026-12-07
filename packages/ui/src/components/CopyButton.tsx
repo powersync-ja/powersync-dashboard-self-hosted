@@ -30,6 +30,8 @@ export interface CopyButtonProps {
   onCopy?: () => void;
   /** Shown on hover, and as "Copied" once copied. With `iconOnly` it also names the button. */
   tooltip?: string;
+  /** The button's text, such as "Copy Claims" @default 'Copy to clipboard' */
+  label?: string;
 }
 
 /**
@@ -64,7 +66,8 @@ export function CopyButton({
   variant = 'outline',
   size = 'default',
   onCopy,
-  tooltip
+  tooltip,
+  label = 'Copy to clipboard'
 }: CopyButtonProps): ReactElement {
   const [showCopied, setShowCopied] = useState(false);
 
@@ -95,7 +98,7 @@ export function CopyButton({
       ) : (
         <>
           <Copy className="w-4 h-4" />
-          {!iconOnly && 'Copy to clipboard'}
+          {!iconOnly && label}
         </>
       )}
     </TooltipButton>

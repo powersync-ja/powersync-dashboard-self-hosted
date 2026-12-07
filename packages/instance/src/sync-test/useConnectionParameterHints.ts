@@ -21,9 +21,12 @@ export function useConnectionParameterHints({ isEnabled }: ConnectionParameterHi
     [definition, sourceSchema]
   );
   // The regexes still run: a stream this parser version rejects is missing from the plan, not from the config.
-  const suggestedKeys = [
-    ...new Set([...(parameterKinds?.keys() ?? []), ...inferConnectionParameterKeys(syncConfig?.parsed)])
-  ];
+  // Kept the same between renders, as the rows offering these keys can number in the hundreds.
+  const parsed = syncConfig?.parsed;
+  const suggestedKeys = useMemo(
+    () => [...new Set([...(parameterKinds?.keys() ?? []), ...inferConnectionParameterKeys(parsed)])],
+    [parameterKinds, parsed]
+  );
   // Until the schema settles every key is untyped, so a value typed now could go as the wrong kind.
   return { parameterKinds, suggestedKeys, isSchemaPending: isEnabled && isFetching };
 }

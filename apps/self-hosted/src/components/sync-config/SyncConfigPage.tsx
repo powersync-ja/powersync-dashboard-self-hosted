@@ -35,7 +35,7 @@ export function SyncConfigPage() {
       title={term}
       description="Define which data from your source database syncs to which users."
       docsUrl={syncConfigDocsUrl(syncConfigFormat)}>
-      <SyncConfigManagementNote management={management} draftExportedAt={exportedAt} />
+      <SyncConfigManagementNote management={management} term={term} draftExportedAt={exportedAt} />
       {editor.error && (
         <Alert variant="destructive" role="alert">
           <CircleAlert />

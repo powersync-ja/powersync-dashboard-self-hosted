@@ -18,7 +18,7 @@ const TOOLTIP_DELAY_MS = 300;
 
 /** What to do with an export, and that the draft clears by itself once it is applied */
 const APPLY_EXPORT_DESCRIPTION =
-  'Put it in the Service configuration and restart the Service. The draft clears once the Service runs it.';
+  'Put it where your Service configuration defines its Sync Config, then restart the Service. This draft clears once the Service runs it.';
 
 interface SyncConfigExportActionsProps {
   editor: SyncConfigEditor;
@@ -56,7 +56,7 @@ export function SyncConfigExportActions({ editor, variant = 'default', onExport 
         size="sm"
         className="rounded-r-none"
         disabled={editor.isLoading}
-        tooltip={<p>Copies the draft, ready for the Service configuration</p>}
+        tooltip={<p>Copy this draft and paste it where your Service configuration defines its Sync Config</p>}
         delayDuration={TOOLTIP_DELAY_MS}
         onClick={handleCopy}>
         <Copy />

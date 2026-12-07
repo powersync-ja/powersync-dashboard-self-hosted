@@ -25,6 +25,8 @@ const DocsLink = () => (
 
 interface SyncConfigManagementNoteProps {
   management: SyncConfigManagement;
+  /** What the instance calls its Sync Config, `Sync Streams` or `Sync Rules` */
+  term: string;
   /** When the current draft was copied or downloaded, or `null` when it hasn't been since it changed */
   draftExportedAt?: Date | null;
 }
@@ -33,7 +35,7 @@ interface SyncConfigManagementNoteProps {
  * Explains why Deploy is unavailable and how Sync Config gets to the Service instead, and, once the
  * draft is exported, that it is waiting for the Service to run it.
  */
-export function SyncConfigManagementNote({ management, draftExportedAt = null }: SyncConfigManagementNoteProps) {
+export function SyncConfigManagementNote({ management, term, draftExportedAt = null }: SyncConfigManagementNoteProps) {
   if (management === 'api') {
     return null;
   }
@@ -46,17 +48,17 @@ export function SyncConfigManagementNote({ management, draftExportedAt = null }:
             <div className="flex items-start justify-between gap-x-4">
               <p className="min-w-0 flex-1">
                 <span className="font-medium text-foreground">
-                  Defined in the Service configuration (config-managed).
+                  Your {term} are defined in your PowerSync Service configuration (config-managed).
                 </span>{' '}
                 {draftExportedAt ? (
                   <>
-                    Draft exported <RelativeTime timestamp={draftExportedAt} />. Once it is in your Service
-                    configuration, restart the Service. The draft clears when the Service runs it.
+                    Draft exported <RelativeTime timestamp={draftExportedAt} />. Update your Sync Config with it, then
+                    restart the Service. This draft clears when the Service runs it.
                   </>
                 ) : (
                   <>
-                    To apply a draft, copy its YAML to where your Service configuration defines Sync Config. Then
-                    restart the Service.
+                    Draft changes to your {term} in the editor below, then copy the YAML to where your Service
+                    configuration defines its Sync Config and restart the Service.
                   </>
                 )}
               </p>
@@ -72,8 +74,8 @@ export function SyncConfigManagementNote({ management, draftExportedAt = null }:
             </div>
             <CollapsibleContent>
               <p className="pt-2">
-                To deploy from the dashboard instead, remove the Sync Config from the Service configuration and restart
-                the Service. It then accepts Sync Config deployments through its API. See <DocsLink />.
+                To deploy your {term} from this page instead, remove your Sync Config from your Service configuration
+                and restart the Service. It then accepts Sync Config deployments through its API. See <DocsLink />.
               </p>
             </CollapsibleContent>
           </Collapsible>

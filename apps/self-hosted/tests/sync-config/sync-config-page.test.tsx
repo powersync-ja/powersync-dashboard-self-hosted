@@ -183,10 +183,14 @@ describe('Sync Config page', () => {
       server.use(onDeploy(deploy));
       const { user } = renderApp('/instance/sync-streams');
 
-      expect(await screen.findByText('Defined in the Service configuration (config-managed).')).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          'Your Sync Streams are defined in your PowerSync Service configuration (config-managed).'
+        )
+      ).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'How to Deploy From the Dashboard' }));
       expect(screen.getByText(/accepts Sync Config deployments through its API/).textContent).toMatch(
-        /To deploy from the dashboard instead, remove the Sync Config/
+        /To deploy your Sync Streams from this page instead, remove your Sync Config from your Service configuration/
       );
       await editTo(user, EDITED);
 
@@ -238,7 +242,7 @@ describe('Sync Config page', () => {
       await user.click(screen.getByRole('button', { name: 'Copy YAML' }));
 
       expect(await screen.findByText(/Draft exported/)).toBeInTheDocument();
-      expect(screen.getByText(/The draft clears when the Service runs it/)).toBeInTheDocument();
+      expect(screen.getByText(/This draft clears when the Service runs it/)).toBeInTheDocument();
       expect(storedDraft(storage), 'an export is not yet applied').toBe(EDITED);
 
       // The person pastes it into the Service configuration and restarts the Service.
@@ -279,7 +283,7 @@ describe('Sync Config page', () => {
 
       await waitFor(() => expect(storedDraft(storage)).toBe(`${EDITED}# more\n`));
       expect(screen.queryByText(/Draft exported/)).not.toBeInTheDocument();
-      expect(screen.getByText(/To apply a draft, copy its YAML/)).toBeInTheDocument();
+      expect(screen.getByText(/Draft changes to your Sync Streams in the editor below/)).toBeInTheDocument();
     });
   });
 

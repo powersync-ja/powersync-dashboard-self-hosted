@@ -30,7 +30,7 @@ export function ClientSdkSetupFilesViewerSkeleton({
       <div
         className={cn(
           'flex flex-col gap-2.5 p-4 overflow-hidden',
-          shouldFillHeight ? 'flex-1 min-h-80' : 'h-[min(400px,calc(100svh-26rem))] min-h-45'
+          shouldFillHeight ? 'flex-1 min-h-32' : 'h-[min(400px,calc(100svh-26rem))] min-h-45'
         )}>
         {CODE_LINES.map(({ id, width }) => (
           <Skeleton key={id} className="h-3.5 shrink-0" style={{ width }} />

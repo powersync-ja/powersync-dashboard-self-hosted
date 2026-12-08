@@ -18,6 +18,7 @@ import {
 } from '../client-sdk-setup/client-sdk-languages';
 import { ClientSdkLanguageSelect } from '../client-sdk-setup/ClientSdkLanguageSelect';
 import { LearnMoreLink } from '../client-sdk-setup/LearnMoreLink';
+import { SetupSteps } from '../client-sdk-setup/SetupSteps';
 import { WritePathUploader } from './WritePathUploader';
 import {
   getWriteBackendConfig,
@@ -60,9 +61,11 @@ const EXISTING_API: WritePathPrompt = {
 
 export function WritePathSteps({ writeBackend, ...props }: WritePathStepsProps) {
   return (
-    // At least a screen tall, so the page never gets shorter than where it is scrolled to. Switching
-    // to a Write Backend with less to show would otherwise pull the page up under the pointer.
-    <div className="flex min-h-svh flex-col gap-4">
+    // Fills the rest of the window, so the uploader ends where the Read Setup and Sync Config editors do. On a
+    // short window it's at least the window below the header (up to 40rem), so scrolling past the backend
+    // choices leaves the steps and uploader filling the window. The floor also stops the page shrinking under
+    // the pointer when a Write Backend with less to show is picked.
+    <div className="flex min-h-[min(calc(100svh-var(--header-height)-3rem),40rem)] flex-1 flex-col gap-4">
       {writeBackend && <BackendSteps backend={getWriteBackendConfig(writeBackend)} {...props} />}
     </div>
   );
@@ -93,10 +96,10 @@ function BackendSteps({
         <ClientSdkLanguageSelect language={language} onLanguageChange={onLanguageChange} className="self-start" />
       )}
 
-      <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
+      <SetupSteps>
         <Step step={backend.setupStep} />
         <Step step={clientStep} />
-      </ol>
+      </SetupSteps>
 
       {uploader?.isSupabaseFallback && (
         <Button

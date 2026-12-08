@@ -3,7 +3,7 @@
  * @module client-sdk-setup/ClientSdkSetup
  */
 
-import { cn } from '@powersync-dashboard/ui';
+import { cn, Separator } from '@powersync-dashboard/ui';
 import { type ReactNode, useId, useState } from 'react';
 import { useInstanceData } from '../instance-data/InstanceDataProvider';
 import { useSyncConfigFormat } from '../sync-config/data/sync-config-query';
@@ -26,6 +26,7 @@ import { ClientSdkSetupFilesViewerSkeleton } from './ClientSdkSetupFilesViewerSk
 import { ClientSdkStepStatus } from './ClientSdkStepStatus';
 import { useClientConnectionSnippetQuery } from './data/client-connection-snippet-query';
 import { LearnMoreLink } from './LearnMoreLink';
+import { SetupSteps } from './SetupSteps';
 import { SupabaseAuthToggle } from './SupabaseAuthToggle';
 import { useClientSchema } from './useClientSchema';
 import { useRememberedClientSdkLanguage } from './useRememberedClientSdkLanguage';
@@ -42,7 +43,7 @@ export interface ClientSdkSetupProps {
   /** Stretch the files viewer to the height the page leaves, like the Sync Config editor */
   shouldFillHeight?: boolean;
   /**
-   * App-owned links for the next steps under the files: where to get a development token, and the
+   * App-owned links for the next steps: where to get a development token, and the
    * page that adds uploads. Leave out to show no next steps.
    */
   nextStepLinks?: ClientSdkNextStepLinks;
@@ -122,22 +123,24 @@ export function ClientSdkSetup({
   };
 
   return (
-    // Filling the page, it keeps the Sync Config editor's extra space under the viewer.
-    <div className={cn('flex flex-col gap-4', shouldFillHeight && 'flex-1 pb-6')}>
-      <div className="flex items-center justify-between gap-4">
+    <div className={cn('flex flex-col gap-4', shouldFillHeight && 'flex-1')}>
+      {/* One row of choices, so the files get the height a second row would take. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <ClientSdkLanguageSelect language={selectedLanguage} onLanguageChange={handleLanguageChange} />
-        {renderLanguageAction?.(languageConfig)}
+        {isSupabaseOffered && (
+          <>
+            <Separator orientation="vertical" className="data-[orientation=vertical]:h-5" />
+            <SupabaseAuthToggle
+              languageConfig={languageConfig}
+              isChecked={isSupabaseChosen}
+              onCheckedChange={handleSupabaseChange}
+            />
+          </>
+        )}
+        {renderLanguageAction && <div className="ml-auto">{renderLanguageAction(languageConfig)}</div>}
       </div>
 
-      {isSupabaseOffered && (
-        <SupabaseAuthToggle
-          languageConfig={languageConfig}
-          isChecked={isSupabaseChosen}
-          onCheckedChange={handleSupabaseChange}
-        />
-      )}
-
-      <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
+      <SetupSteps>
         <li>
           Copy the generated schema into your app. It defines your client-side SQLite database, based on your {term}.{' '}
           <LearnMoreLink href={CLIENT_SCHEMA_DOCS_URL} />
@@ -154,7 +157,15 @@ export function ClientSdkSetup({
             />
           )}
         </li>
-      </ol>
+      </SetupSteps>
+
+      {nextStepLinks && (
+        <NextSteps
+          links={nextStepLinks}
+          isSupabaseAuthenticator={supabaseAuthenticator !== undefined}
+          hasSyncStreams={syncConfigFormat === 'sync-streams'}
+        />
+      )}
 
       {files.length > 0 && (
         <ClientSdkSetupFilesViewer
@@ -164,14 +175,6 @@ export function ClientSdkSetup({
         />
       )}
       {isLoadingFirstFile && <ClientSdkSetupFilesViewerSkeleton shouldFillHeight={shouldFillHeight} />}
-
-      {nextStepLinks && (
-        <NextSteps
-          links={nextStepLinks}
-          isSupabaseAuthenticator={supabaseAuthenticator !== undefined}
-          hasSyncStreams={syncConfigFormat === 'sync-streams'}
-        />
-      )}
 
       {files.length > 0 && renderFilesFooter?.({ files, language: languageConfig })}
     </div>
@@ -189,38 +192,40 @@ interface NextStepsProps {
 }
 
 /**
- * What to do once the files are in the app: get a token, subscribe to streams, read the synced data with
- * live queries, and add uploads. The authenticator connects for downloads only, and an app that writes to
- * its local database without an uploader stops receiving synced data, so this points to the uploader
- * before the person finds out the hard way.
+ * What to do once the files are in the app: get a token, subscribe to streams and read the synced data with
+ * live queries, then add uploads. Its own heading and bullets keep it apart from the setup steps, and it sits
+ * above the files so nothing under the editor pushes the page past the window. The authenticator connects
+ * for downloads only, and an app that writes to its local database without an uploader stops receiving
+ * synced data, so this points to the uploader before the person finds out the hard way.
  */
 function NextSteps({ links, isSupabaseAuthenticator, hasSyncStreams }: NextStepsProps) {
   // The drawer can show this over the page that also shows it, so the heading id must be unique.
   const titleId = useId();
+  const liveQueriesLink = <NextStepDocsLink href={LIVE_QUERIES_DOCS_URL}>live queries</NextStepDocsLink>;
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-1 text-sm text-muted-foreground">
-      <h2 id={titleId} className="font-semibold text-foreground">
+    <section aria-labelledby={titleId} className="flex flex-col gap-1.5 text-sm">
+      <h2 id={titleId} className="font-semibold">
         Next Steps
       </h2>
-      {!isSupabaseAuthenticator && (
-        <p>
-          To start, have the authenticator return a{' '}
-          {links.renderDevelopmentTokenLink({ label: 'development token', className: NEXT_STEP_LINK_CLASS_NAME })}. For
-          production, return a token from your auth provider.
-        </p>
-      )}
-      <ul className="list-disc list-inside space-y-1">
-        {hasSyncStreams && (
+      <ul className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        {!isSupabaseAuthenticator && (
           <li>
-            <NextStepDocsLink href={SYNC_STREAMS_CLIENT_USAGE_DOCS_URL}>Subscribe to the Sync Streams</NextStepDocsLink>{' '}
-            your app needs. You can skip this for streams that auto-subscribe.
+            To start, have the authenticator return a{' '}
+            {links.renderDevelopmentTokenLink({ label: 'development token', className: NEXT_STEP_LINK_CLASS_NAME })}.
+            For production, return a token from your auth provider.
           </li>
         )}
-        <li>
-          Build a reactive UI with <NextStepDocsLink href={LIVE_QUERIES_DOCS_URL}>live queries</NextStepDocsLink>, which
-          update in real time as local or synced data changes.
-        </li>
+        {hasSyncStreams ? (
+          <li>
+            <NextStepDocsLink href={SYNC_STREAMS_CLIENT_USAGE_DOCS_URL}>Subscribe to the Sync Streams</NextStepDocsLink>{' '}
+            your app needs, unless they auto-subscribe, and build a reactive UI with {liveQueriesLink}.
+          </li>
+        ) : (
+          <li>
+            Build a reactive UI with {liveQueriesLink}, which update in real time as local or synced data changes.
+          </li>
+        )}
         <li>
           Before your app writes data, add a mutation uploader on the{' '}
           {links.renderWriteSetupLink({ label: 'Write Setup', className: NEXT_STEP_LINK_CLASS_NAME })} page. Otherwise,

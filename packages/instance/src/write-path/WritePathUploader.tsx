@@ -24,10 +24,10 @@ export function WritePathUploader({ snippet, languageConfig }: WritePathUploader
     return <p className="text-sm text-destructive">The code example could not be loaded.</p>;
   }
   if (uploaderQuery.isPending) {
-    return <ClientSdkSetupFilesViewerSkeleton />;
+    return <ClientSdkSetupFilesViewerSkeleton shouldFillHeight />;
   }
 
   const files = buildClientSdkSetupFiles({ connection: uploaderQuery.data, languageConfig });
   // One file, so the viewer updates in place when the SDK changes rather than remounting Monaco.
-  return <ClientSdkSetupFilesViewer files={files} defaultFileId="uploader" height="fixed" />;
+  return <ClientSdkSetupFilesViewer files={files} defaultFileId="uploader" height="fill" />;
 }

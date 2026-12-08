@@ -208,9 +208,6 @@ describe('ClientSdkSetup', () => {
         'href',
         'https://docs.powersync.com/client-sdks/watch-queries'
       );
-      expect(nextSteps()).toHaveTextContent(
-        'Build a reactive UI with live queries, which update in real time as local or synced data changes.'
-      );
     });
 
     it('points to subscribing for an instance on Sync Streams', async () => {
@@ -227,7 +224,7 @@ describe('ClientSdkSetup', () => {
         'https://docs.powersync.com/sync/streams/client-usage'
       );
       expect(nextSteps()).toHaveTextContent(
-        'Subscribe to the Sync Streams your app needs. You can skip this for streams that auto-subscribe.'
+        'Subscribe to the Sync Streams your app needs, unless they auto-subscribe, and build a reactive UI with live queries.'
       );
     });
 
@@ -239,6 +236,9 @@ describe('ClientSdkSetup', () => {
       expect(
         within(nextSteps()).queryByRole('link', { name: 'Subscribe to the Sync Streams' })
       ).not.toBeInTheDocument();
+      expect(nextSteps()).toHaveTextContent(
+        'Build a reactive UI with live queries, which update in real time as local or synced data changes.'
+      );
     });
 
     it('leaves out the development token while the Supabase authenticator, which uses the session’s token, is shown', async () => {

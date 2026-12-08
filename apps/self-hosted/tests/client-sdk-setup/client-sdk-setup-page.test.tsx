@@ -72,7 +72,7 @@ describe('Read Setup', () => {
 
     renderApp('/instance/read-setup');
 
-    const toggle = await screen.findByRole('checkbox', { name: /Supabase/i });
+    const toggle = await screen.findByRole('switch', { name: /Supabase/i });
     expect(toggle).not.toBeChecked();
     expect(toggle).toBeEnabled();
   });

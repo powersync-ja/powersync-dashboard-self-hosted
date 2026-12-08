@@ -6,10 +6,9 @@ import type { ClientSdkSetupFile } from './client-sdk-setup-files';
 /**
  * How tall the viewer is:
  * - `content` sizes to the code, up to a cap.
- * - `fixed` is always the capped height, however short the code, so switching files never resizes the page.
  * - `fill` stretches to the height the parent leaves, like a page's editor.
  */
-export type ClientSdkSetupFilesViewerHeight = 'content' | 'fixed' | 'fill';
+export type ClientSdkSetupFilesViewerHeight = 'content' | 'fill';
 
 interface ClientSdkSetupFilesViewerProps {
   files: ClientSdkSetupFile[];
@@ -57,12 +56,8 @@ export function ClientSdkSetupFilesViewer({
           <TabsContent
             key={file.id}
             value={file.id}
-            className={cn(
-              'mt-0',
-              shouldFillHeight && 'relative min-h-80',
-              // Holds the viewer's height while Monaco loads, matching the skeleton, so it never grows on mount.
-              height === 'fixed' && 'h-[min(400px,calc(100svh-26rem))]'
-            )}>
+            // A floor for a tiny window, low enough that a short or split-screen window still fits the page.
+            className={cn('mt-0', shouldFillHeight && 'relative min-h-32')}>
             {shouldFillHeight ? (
               // Positioned out of the flow so the code never stretches the page; the tab takes its height from the layout.
               <MonacoCodeViewer
@@ -81,7 +76,7 @@ export function ClientSdkSetupFilesViewer({
                 language={file.language}
                 filename={file.filename}
                 maxHeight={400}
-                minHeight={height === 'fixed' ? 400 : 180}
+                minHeight={180}
               />
             )}
           </TabsContent>

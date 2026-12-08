@@ -55,50 +55,48 @@ export function WriteBackendSelector({ writeBackend, onWriteBackendChange }: Wri
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <FieldSet className="gap-3">
+      <FieldLegend variant="label" className="mb-1.5 font-semibold">
+        Select Your Backend
+      </FieldLegend>
       {/* The two parts every backend option sets up, which the numbered steps follow. */}
-      <p className="text-sm text-muted-foreground">
+      <FieldDescription>
         You set up two parts: a write endpoint in your backend that applies mutations to your source database, and a
         mutation uploader in your app that uploads them to it.
-      </p>
-      <FieldSet className="gap-3">
-        <FieldLegend variant="label" className="font-semibold">
-          Select Your Backend
-        </FieldLegend>
-        <div className="flex flex-col gap-3">
-          <RadioGroup
-            aria-label="Backend"
-            value={choice}
-            onValueChange={handleChoiceChange}
-            className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {OWN_BACKENDS.map((backend) => (
-              <BackendCard key={backend.key} backend={backend} />
-            ))}
-            <ChoiceCard
-              value={SUPABASE_CHOICE}
-              icon={<SupabaseLogo />}
-              title="Supabase"
-              description="Your source database is Supabase Postgres."
-            />
-          </RadioGroup>
+      </FieldDescription>
+      <div className="flex flex-col gap-3">
+        <RadioGroup
+          aria-label="Backend"
+          value={choice}
+          onValueChange={handleChoiceChange}
+          className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {OWN_BACKENDS.map((backend) => (
+            <BackendCard key={backend.key} backend={backend} />
+          ))}
+          <ChoiceCard
+            value={SUPABASE_CHOICE}
+            icon={<SupabaseLogo />}
+            title="Supabase"
+            description="Your source database is Supabase Postgres."
+          />
+        </RadioGroup>
 
-          {isSupabaseChosen && (
-            <div className="flex flex-col gap-2 rounded-md border bg-muted/40 p-3">
-              <span className="text-sm font-semibold">Select Your Supabase Option</span>
-              <RadioGroup
-                aria-label="Supabase Option"
-                value={writeBackend ?? ''}
-                onValueChange={handleSupabaseBackendChange}
-                className="grid gap-3 md:grid-cols-2">
-                {SUPABASE_BACKENDS.map((backend) => (
-                  <BackendCard key={backend.key} backend={backend} />
-                ))}
-              </RadioGroup>
-            </div>
-          )}
-        </div>
-      </FieldSet>
-    </div>
+        {isSupabaseChosen && (
+          <div className="flex flex-col gap-2 rounded-md border bg-muted/40 p-3">
+            <span className="text-sm font-semibold">Select Your Supabase Option</span>
+            <RadioGroup
+              aria-label="Supabase Option"
+              value={writeBackend ?? ''}
+              onValueChange={handleSupabaseBackendChange}
+              className="grid gap-3 md:grid-cols-2">
+              {SUPABASE_BACKENDS.map((backend) => (
+                <BackendCard key={backend.key} backend={backend} />
+              ))}
+            </RadioGroup>
+          </div>
+        )}
+      </div>
+    </FieldSet>
   );
 }
 

@@ -3,8 +3,8 @@
  * @module client-sdk-setup/SupabaseAuthToggle
  */
 
-import { Checkbox, cn, Tooltip, TooltipContent, TooltipTrigger } from '@powersync-dashboard/ui';
-import type { ReactElement } from 'react';
+import { Field, FieldLabel, Switch, Tooltip, TooltipContent, TooltipTrigger } from '@powersync-dashboard/ui';
+import { type ReactElement, useId } from 'react';
 import type { ClientSdkLanguageConfig } from './client-sdk-languages';
 
 interface SupabaseAuthToggleProps {
@@ -14,36 +14,31 @@ interface SupabaseAuthToggleProps {
 }
 
 /**
- * SDKs without a Supabase example keep the toggle visible but disabled, so the option reads as
- * unavailable for that SDK rather than missing. A disabled checkbox can't explain itself, so a
- * tooltip says why.
+ * A switch rather than a checkbox, since it swaps the authenticator below as soon as it changes. SDKs
+ * without a Supabase example keep it visible but disabled, so the option reads as unavailable for that
+ * SDK rather than missing. A disabled switch can't explain itself, so a tooltip says why.
  */
 export function SupabaseAuthToggle({
   languageConfig,
   isChecked,
   onCheckedChange
 }: SupabaseAuthToggleProps): ReactElement {
+  // The Connect drawer can show Read Setup over the page that also shows it, so the id must be unique.
+  const switchId = useId();
   const isDisabled = languageConfig.snippets.supabaseAuthenticator === undefined;
 
-  const handleCheckedChange = (checked: boolean | 'indeterminate') => {
-    onCheckedChange(checked === true);
-  };
-
   const toggle = (
-    <label
-      htmlFor="supabase-auth-toggle"
-      className={cn(
-        'inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold leading-none',
-        isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-      )}>
-      <span>Use Supabase Auth</span>
-      <Checkbox
-        id="supabase-auth-toggle"
+    <Field orientation="horizontal" data-disabled={isDisabled} className="w-auto">
+      <Switch
+        id={switchId}
         checked={isChecked && !isDisabled}
         disabled={isDisabled}
-        onCheckedChange={handleCheckedChange}
+        onCheckedChange={onCheckedChange}
       />
-    </label>
+      <FieldLabel htmlFor={switchId} className="whitespace-nowrap font-normal">
+        Use Supabase Auth
+      </FieldLabel>
+    </Field>
   );
 
   if (!isDisabled) {

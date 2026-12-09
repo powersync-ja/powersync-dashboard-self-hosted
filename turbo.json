@@ -8,9 +8,9 @@
       "env": [
         "DEV",
         "PROD",
-        "POWERSYNC_ADMIN_URL",
-        "POWERSYNC_ADMIN_TOKEN",
-        "POWERSYNC_CLIENT_URL",
+        "POWERSYNC_API_URL",
+        "POWERSYNC_API_TOKEN",
+        "POWERSYNC_INSTANCE_URL",
         "POWERSYNC_SKIP_SERVICE_VERSION_CHECK"
       ]
     },

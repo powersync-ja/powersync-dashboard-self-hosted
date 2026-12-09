@@ -59,6 +59,6 @@ describe('Write Setup', () => {
 
     renderApp('/instance/write-setup', { clientUrl: '' });
 
-    expect(await screen.findByText('No Client URL Configured')).toBeInTheDocument();
+    expect(await screen.findByText('No Instance URL Configured')).toBeInTheDocument();
   });
 });

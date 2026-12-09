@@ -29,15 +29,15 @@ Source of this description:
 
 # How to use this image
 
-The dashboard needs a running self-hosted PowerSync Service. Give the dashboard its own entry in the Service's `api.tokens`, so it can be rotated without touching CLI or CI tokens, and save that token in a file named `powersync_admin_token` in the directory you run this from. Keep the file out of version control.
+The dashboard needs a running self-hosted PowerSync Service. Give the dashboard its own entry in the Service's `api.tokens`, so it can be rotated without touching CLI or CI tokens, and save that token in a file named `powersync_api_token` in the directory you run this from. Keep the file out of version control.
 
 ```bash
 docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   -p 8090:8080 \
-  -e POWERSYNC_ADMIN_URL=http://powersync:8080 \
-  -e POWERSYNC_CLIENT_URL=https://sync.example.com \
-  -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/powersync_admin_token \
-  -v ./powersync_admin_token:/run/secrets/powersync_admin_token:ro \
+  -e POWERSYNC_API_URL=http://powersync:8080 \
+  -e POWERSYNC_INSTANCE_URL=https://sync.example.com \
+  -e POWERSYNC_API_TOKEN_FILE=/run/secrets/powersync_api_token \
+  -v ./powersync_api_token:/run/secrets/powersync_api_token:ro \
   --network <service-network> \
   --name powersync-self-hosted-dashboard powersync/powersync-dashboard:latest
 ```
@@ -52,11 +52,11 @@ The container runs as the unprivileged `nginx` user (uid 101) on port 8080 and w
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `POWERSYNC_ADMIN_URL` | Yes | Internal URL of the Service API, e.g. `http://powersync:8080`. Used only by the proxy. |
-| `POWERSYNC_CLIENT_URL` | Yes | Public URL client SDKs connect to. Used by Read Setup, Write Setup and Sync Test, which connects from the browser with a client JWT issued by your auth provider. |
-| `POWERSYNC_ADMIN_TOKEN_FILE` | One of these | Path to a file holding the dashboard's Service token (recommended). |
-| `POWERSYNC_ADMIN_TOKEN` | One of these | The token itself. |
-| `POWERSYNC_ADMIN_CA_FILE` | No | CA bundle to verify an `https` Service. Defaults to the system bundle. |
+| `POWERSYNC_API_URL` | Yes | Internal URL of the Service's Admin API, e.g. `http://powersync:8080`. Used only by the proxy. |
+| `POWERSYNC_INSTANCE_URL` | Yes | Public URL client SDKs connect to. Used by Read Setup, Write Setup and Sync Test, which connects from the browser with a client JWT issued by your auth provider. |
+| `POWERSYNC_API_TOKEN_FILE` | One of these | Path to a file holding the dashboard's Service token (recommended). |
+| `POWERSYNC_API_TOKEN` | One of these | The token itself. |
+| `POWERSYNC_API_CA_FILE` | No | CA bundle to verify an `https` Service. Defaults to the system bundle. |
 | `POWERSYNC_SKIP_SERVICE_VERSION_CHECK` | No | `true` runs the dashboard against a Service below its Minimum Service Version, such as a development build. `false` by default. |
 
 Both URLs are `http://` or `https://` with a host, optional port and optional path; no credentials, query string or fragment.
@@ -65,7 +65,7 @@ Both URLs are `http://` or `https://` with a host, optional port and optional pa
 
 The dashboard starts even when the Service is unavailable and reconnects automatically. The proxy uses the container's DNS, caching answers for at most 10 seconds. Unresolved hosts return 502.
 
-For `POWERSYNC_ADMIN_URL`:
+For `POWERSYNC_API_URL`:
 
 - **Docker Compose:** use the Service's Compose service name, e.g. `http://powersync:8080`.
 - **Kubernetes:** use a fully qualified name, e.g. `http://powersync.<namespace>.svc.cluster.local:8080`, so resolution works even if the Service does not exist at dashboard startup.

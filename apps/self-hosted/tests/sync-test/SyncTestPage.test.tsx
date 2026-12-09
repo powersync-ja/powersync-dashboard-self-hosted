@@ -118,7 +118,7 @@ describe('self-hosted Sync Test', () => {
   it('explains how to configure a missing client URL', async () => {
     arrangeService();
     renderApp('/instance/sync-test', { clientUrl: '' });
-    expect(await screen.findByText('No Client URL Configured')).toBeInTheDocument();
+    expect(await screen.findByText('No Instance URL Configured')).toBeInTheDocument();
     expect(screen.queryByLabelText('Client Token')).not.toBeInTheDocument();
   });
 });

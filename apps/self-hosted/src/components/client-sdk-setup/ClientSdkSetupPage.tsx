@@ -45,9 +45,9 @@ export function ClientSdkSetupPage({ language, onLanguageChange }: ClientSdkSetu
       {!connectionUrls.client && (
         <Alert>
           <TriangleAlert />
-          <AlertTitle>No Client URL Configured</AlertTitle>
+          <AlertTitle>No Instance URL Configured</AlertTitle>
           <AlertDescription>
-            Set POWERSYNC_CLIENT_URL on the dashboard container to the URL your apps connect to, and the authenticator
+            Set POWERSYNC_INSTANCE_URL on the dashboard container to the URL your apps connect to, and the authenticator
             files will include it.
           </AlertDescription>
         </Alert>

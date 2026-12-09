@@ -266,7 +266,7 @@ describe('Service unreachable', () => {
 
     await expectPage('Can’t Reach the PowerSync Service');
     expect(screen.getByText(/its proxy couldn’t connect to the Service at/)).toBeInTheDocument();
-    expect(screen.getByText(/POWERSYNC_ADMIN_CA_FILE/)).toBeInTheDocument();
+    expect(screen.getByText(/POWERSYNC_API_CA_FILE/)).toBeInTheDocument();
     expect(screen.getByText('HTTP 502 · DASHBOARD_PROXY_SERVICE_UNREACHABLE')).toBeInTheDocument();
     expect(screen.getByText(/^Last checked \d{2}:\d{2}:\d{2}$/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();

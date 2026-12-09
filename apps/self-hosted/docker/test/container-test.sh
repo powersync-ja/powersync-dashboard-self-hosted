@@ -141,11 +141,11 @@ docker run -d --name "$MOCK" --network "$NETWORK" --network-alias "$PREFIX-short
 # A secret file as an orchestrator mounts it: trailing newline, readable by the nginx user.
 printf '%s\n' "$TOKEN" >"$WORK/token"
 chmod 644 "$WORK/token"
-SECRET=(-v "$WORK/token:/run/secrets/powersync_admin_token:ro" -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/powersync_admin_token)
-CONFIG=(-e "POWERSYNC_ADMIN_URL=http://$MOCK:8080/" -e POWERSYNC_CLIENT_URL=https://sync.example.com)
+SECRET=(-v "$WORK/token:/run/secrets/powersync_api_token:ro" -e POWERSYNC_API_TOKEN_FILE=/run/secrets/powersync_api_token)
+CONFIG=(-e "POWERSYNC_API_URL=http://$MOCK:8080/" -e POWERSYNC_INSTANCE_URL=https://sync.example.com)
 
 # Both token sources are set, to check the file wins.
-PORT=$(start_dashboard main "${CONFIG[@]}" "${SECRET[@]}" -e "POWERSYNC_ADMIN_TOKEN=$ENV_TOKEN")
+PORT=$(start_dashboard main "${CONFIG[@]}" "${SECRET[@]}" -e "POWERSYNC_API_TOKEN=$ENV_TOKEN")
 
 # --- Allowlisted routes -----------------------------------------------------------------------
 
@@ -371,7 +371,7 @@ else
   pass "no file in the image holds a registry or GitHub token"
 fi
 history=$(docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE")
-if grep -qiE "$token_pattern|GITHUB_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN|POWERSYNC_ADMIN_TOKEN=" <<<"$history"; then
+if grep -qiE "$token_pattern|GITHUB_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN|POWERSYNC_API_TOKEN=" <<<"$history"; then
   fail "no build step carries a token"
 else
   pass "no build step carries a token"
@@ -382,18 +382,18 @@ rm -f "$WORK/rootfs.tar"
 
 echo "Token sources"
 
-PORT=$(start_dashboard env-token "${CONFIG[@]}" -e "POWERSYNC_ADMIN_TOKEN=$ENV_TOKEN")
+PORT=$(start_dashboard env-token "${CONFIG[@]}" -e "POWERSYNC_API_TOKEN=$ENV_TOKEN")
 request POST /api/admin/v1/diagnostics -H 'Content-Type: application/json' --data '{}'
-expect_body "without a file, the token comes from POWERSYNC_ADMIN_TOKEN" "\"authorization\":\"Bearer $ENV_TOKEN\""
+expect_body "without a file, the token comes from POWERSYNC_API_TOKEN" "\"authorization\":\"Bearer $ENV_TOKEN\""
 
 printf '%s\r\n' "$TOKEN" >"$WORK/token-crlf"
 chmod 644 "$WORK/token-crlf"
 PORT=$(start_dashboard crlf-token "${CONFIG[@]}" -v "$WORK/token-crlf:/run/secrets/token:ro" \
-  -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/token)
+  -e POWERSYNC_API_TOKEN_FILE=/run/secrets/token)
 request POST /api/admin/v1/diagnostics -H 'Content-Type: application/json' --data '{}'
 expect_body "a secret file with a Windows line ending works" "\"authorization\":\"Bearer $TOKEN\""
 
-PORT=$(start_dashboard unreachable -e "POWERSYNC_ADMIN_URL=http://$MOCK:9" -e POWERSYNC_CLIENT_URL=https://sync.example.com \
+PORT=$(start_dashboard unreachable -e "POWERSYNC_API_URL=http://$MOCK:9" -e POWERSYNC_INSTANCE_URL=https://sync.example.com \
   "${SECRET[@]}")
 request POST /api/admin/v1/diagnostics -H 'Content-Type: application/json' --data '{}'
 expect_status "an unreachable Service is a 502" 502
@@ -404,7 +404,7 @@ expect_no_body "the proxy error names no internal host" "$MOCK"
 
 echo "Service host"
 
-CLIENT=(-e POWERSYNC_CLIENT_URL=https://sync.example.com)
+CLIENT=(-e POWERSYNC_INSTANCE_URL=https://sync.example.com)
 
 # expect_unreachable LABEL: the dashboard serves the SPA and answers diagnostics with the proxy's
 # 502, naming no host.
@@ -420,7 +420,7 @@ expect_unreachable() {
 
 # A Compose Service container that is stopped or not yet created: its name does not resolve.
 LATE=$PREFIX-late
-PORT=$(start_dashboard late-service -e "POWERSYNC_ADMIN_URL=http://$LATE:8080" "${CLIENT[@]}" "${SECRET[@]}")
+PORT=$(start_dashboard late-service -e "POWERSYNC_API_URL=http://$LATE:8080" "${CLIENT[@]}" "${SECRET[@]}")
 pass "the dashboard starts while the Service host does not resolve"
 expect_unreachable "a Service host that does not resolve"
 
@@ -438,7 +438,7 @@ expect_body "the late Service gets the same path and token" \
 expect_body "the late Service gets its own host" "\"host\":\"$LATE:8080\""
 
 # A path prefix on the admin URL is kept, before every route's Service path.
-PORT=$(start_dashboard prefixed -e "POWERSYNC_ADMIN_URL=http://$MOCK:8080/powersync/" "${CLIENT[@]}" "${SECRET[@]}")
+PORT=$(start_dashboard prefixed -e "POWERSYNC_API_URL=http://$MOCK:8080/powersync/" "${CLIENT[@]}" "${SECRET[@]}")
 request POST /api/admin/v1/diagnostics -H 'Content-Type: application/json' --data '{}'
 expect_body "a path prefix is kept" '"uri":"/powersync/api/admin/v1/diagnostics"'
 request GET /api/probes/liveness
@@ -447,7 +447,7 @@ request POST '/api/admin/v1/diagnostics?debug=1' -H 'Content-Type: application/j
 expect_body "a query string is not forwarded" '"uri":"/powersync/api/admin/v1/diagnostics"'
 
 # A short name that resolves only with a search domain, as Kubernetes' `powersync` does.
-PORT=$(start_dashboard search-domain -e "POWERSYNC_ADMIN_URL=http://$PREFIX-short:8080" "${CLIENT[@]}" "${SECRET[@]}" \
+PORT=$(start_dashboard search-domain -e "POWERSYNC_API_URL=http://$PREFIX-short:8080" "${CLIENT[@]}" "${SECRET[@]}" \
   --dns-search svc.cluster.test --dns-option ndots:5)
 request POST /api/admin/v1/diagnostics -H 'Content-Type: application/json' --data '{}'
 expect_status "a short host name resolves with a search domain" 200
@@ -455,55 +455,55 @@ expect_body "a short host name is still sent as written" "\"host\":\"$PREFIX-sho
 
 # A name in /etc/hosts, which nginx's resolver does not read.
 mock_ip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$NETWORK\").IPAddress}}" "$MOCK")
-PORT=$(start_dashboard hosts-file -e "POWERSYNC_ADMIN_URL=http://service-alias:8080" "${CLIENT[@]}" "${SECRET[@]}" \
+PORT=$(start_dashboard hosts-file -e "POWERSYNC_API_URL=http://service-alias:8080" "${CLIENT[@]}" "${SECRET[@]}" \
   --add-host "service-alias:$mock_ip")
 request POST /api/admin/v1/diagnostics -H 'Content-Type: application/json' --data '{}'
 expect_status "a host name from /etc/hosts resolves" 200
 expect_body "a host name from /etc/hosts is still sent as written" '"host":"service-alias:8080"'
 
-PORT=$(start_dashboard ip-address -e "POWERSYNC_ADMIN_URL=http://$mock_ip:8080" "${CLIENT[@]}" "${SECRET[@]}")
+PORT=$(start_dashboard ip-address -e "POWERSYNC_API_URL=http://$mock_ip:8080" "${CLIENT[@]}" "${SECRET[@]}")
 request POST /api/admin/v1/diagnostics -H 'Content-Type: application/json' --data '{}'
 expect_status "an IPv4 address is reached" 200
 
-PORT=$(start_dashboard ipv6-address -e "POWERSYNC_ADMIN_URL=http://[::1]:9" "${CLIENT[@]}" "${SECRET[@]}")
+PORT=$(start_dashboard ipv6-address -e "POWERSYNC_API_URL=http://[::1]:9" "${CLIENT[@]}" "${SECRET[@]}")
 expect_unreachable "an IPv6 address with nothing listening"
 
 # --- Startup failures -------------------------------------------------------------------------
 
 echo "Startup failures"
 
-expect_startup_failure "a missing admin URL fails startup" 'POWERSYNC_ADMIN_URL is required' \
-  -e POWERSYNC_CLIENT_URL=https://sync.example.com "${SECRET[@]}"
-expect_startup_failure "a missing client URL fails startup" 'POWERSYNC_CLIENT_URL is required' \
-  -e "POWERSYNC_ADMIN_URL=http://$MOCK:8080" "${SECRET[@]}"
-expect_startup_failure "an admin URL with credentials fails startup" 'POWERSYNC_ADMIN_URL must be' \
-  -e "POWERSYNC_ADMIN_URL=http://user:pass@$MOCK:8080" -e POWERSYNC_CLIENT_URL=https://sync.example.com "${SECRET[@]}"
-expect_startup_failure "a client URL with script fails startup" 'POWERSYNC_CLIENT_URL must be' \
-  "${SECRET[@]}" -e "POWERSYNC_ADMIN_URL=http://$MOCK:8080" -e 'POWERSYNC_CLIENT_URL=https://x"});alert(1)//'
-expect_startup_failure "no token fails startup" 'Set POWERSYNC_ADMIN_TOKEN_FILE' "${CONFIG[@]}"
-expect_startup_failure "a missing token file fails startup" 'POWERSYNC_ADMIN_TOKEN_FILE does not name a file' \
-  "${CONFIG[@]}" -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/missing -e "POWERSYNC_ADMIN_TOKEN=$ENV_TOKEN"
+expect_startup_failure "a missing admin URL fails startup" 'POWERSYNC_API_URL is required' \
+  -e POWERSYNC_INSTANCE_URL=https://sync.example.com "${SECRET[@]}"
+expect_startup_failure "a missing client URL fails startup" 'POWERSYNC_INSTANCE_URL is required' \
+  -e "POWERSYNC_API_URL=http://$MOCK:8080" "${SECRET[@]}"
+expect_startup_failure "an admin URL with credentials fails startup" 'POWERSYNC_API_URL must be' \
+  -e "POWERSYNC_API_URL=http://user:pass@$MOCK:8080" -e POWERSYNC_INSTANCE_URL=https://sync.example.com "${SECRET[@]}"
+expect_startup_failure "a client URL with script fails startup" 'POWERSYNC_INSTANCE_URL must be' \
+  "${SECRET[@]}" -e "POWERSYNC_API_URL=http://$MOCK:8080" -e 'POWERSYNC_INSTANCE_URL=https://x"});alert(1)//'
+expect_startup_failure "no token fails startup" 'Set POWERSYNC_API_TOKEN_FILE' "${CONFIG[@]}"
+expect_startup_failure "a missing token file fails startup" 'POWERSYNC_API_TOKEN_FILE does not name a file' \
+  "${CONFIG[@]}" -e POWERSYNC_API_TOKEN_FILE=/run/secrets/missing -e "POWERSYNC_API_TOKEN=$ENV_TOKEN"
 # Mounting a host path that does not exist: Docker creates a directory there.
 expect_startup_failure "a token file mount with no host file fails startup" 'its source file does not exist on the host' \
-  "${CONFIG[@]}" -v "$WORK/no-such-token:/run/secrets/token:ro" -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/token
+  "${CONFIG[@]}" -v "$WORK/no-such-token:/run/secrets/token:ro" -e POWERSYNC_API_TOKEN_FILE=/run/secrets/token
 # /etc/shadow is root-only in the base image: an unreadable file without depending on the host's
 # file-sharing permissions.
-expect_startup_failure "an unreadable token file fails startup" 'POWERSYNC_ADMIN_TOKEN_FILE is not readable' \
-  "${CONFIG[@]}" -e POWERSYNC_ADMIN_TOKEN_FILE=/etc/shadow
+expect_startup_failure "an unreadable token file fails startup" 'POWERSYNC_API_TOKEN_FILE is not readable' \
+  "${CONFIG[@]}" -e POWERSYNC_API_TOKEN_FILE=/etc/shadow
 : >"$WORK/empty"
 chmod 644 "$WORK/empty"
-expect_startup_failure "an empty token file fails startup" 'POWERSYNC_ADMIN_TOKEN_FILE is empty' \
-  "${CONFIG[@]}" -v "$WORK/empty:/run/secrets/token:ro" -e POWERSYNC_ADMIN_TOKEN_FILE=/run/secrets/token
+expect_startup_failure "an empty token file fails startup" 'POWERSYNC_API_TOKEN_FILE is empty' \
+  "${CONFIG[@]}" -v "$WORK/empty:/run/secrets/token:ro" -e POWERSYNC_API_TOKEN_FILE=/run/secrets/token
 # shellcheck disable=SC2016 # a literal nginx variable
-expect_startup_failure "a token nginx cannot carry fails startup" 'POWERSYNC_ADMIN_TOKEN contains characters' \
-  "${CONFIG[@]}" -e 'POWERSYNC_ADMIN_TOKEN=abc$host'
-expect_startup_failure "a token with a newline fails startup" 'POWERSYNC_ADMIN_TOKEN contains characters' \
-  "${CONFIG[@]}" -e "POWERSYNC_ADMIN_TOKEN=$(printf 'abc\nproxy_pass')"
+expect_startup_failure "a token nginx cannot carry fails startup" 'POWERSYNC_API_TOKEN contains characters' \
+  "${CONFIG[@]}" -e 'POWERSYNC_API_TOKEN=abc$host'
+expect_startup_failure "a token with a newline fails startup" 'POWERSYNC_API_TOKEN contains characters' \
+  "${CONFIG[@]}" -e "POWERSYNC_API_TOKEN=$(printf 'abc\nproxy_pass')"
 expect_startup_failure "a skip flag other than true or false fails startup" \
   'POWERSYNC_SKIP_SERVICE_VERSION_CHECK must be true or false' \
   "${CONFIG[@]}" "${SECRET[@]}" -e POWERSYNC_SKIP_SERVICE_VERSION_CHECK=yes
-expect_startup_failure "an unreadable CA bundle fails startup" 'POWERSYNC_ADMIN_CA_FILE is not a readable file' \
-  "${CONFIG[@]}" "${SECRET[@]}" -e POWERSYNC_ADMIN_CA_FILE=/missing/ca.pem
+expect_startup_failure "an unreadable CA bundle fails startup" 'POWERSYNC_API_CA_FILE is not a readable file' \
+  "${CONFIG[@]}" "${SECRET[@]}" -e POWERSYNC_API_CA_FILE=/missing/ca.pem
 
 # Read-only, but without the writable /tmp.
 code=0

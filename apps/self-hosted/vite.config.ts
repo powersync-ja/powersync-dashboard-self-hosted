@@ -19,20 +19,20 @@ const SERVICE_PATHS = Object.values(SERVICE_ROUTES).map(({ path }) => path);
  * production build.
  */
 function devServiceProxy(env: Record<string, string>): Plugin {
-  const clientUrl = env.POWERSYNC_CLIENT_URL ?? '';
+  const clientUrl = env.POWERSYNC_INSTANCE_URL ?? '';
   const skipServiceVersionCheck = env.POWERSYNC_SKIP_SERVICE_VERSION_CHECK === 'true';
   return {
     name: 'powersync-dev-service-proxy',
     apply: 'serve',
     config() {
-      const adminUrl = env.POWERSYNC_ADMIN_URL;
+      const adminUrl = env.POWERSYNC_API_URL;
       if (!adminUrl) {
         return;
       }
       const target: ProxyOptions = {
         target: adminUrl,
         changeOrigin: true,
-        headers: env.POWERSYNC_ADMIN_TOKEN ? { Authorization: `Bearer ${env.POWERSYNC_ADMIN_TOKEN}` } : {}
+        headers: env.POWERSYNC_API_TOKEN ? { Authorization: `Bearer ${env.POWERSYNC_API_TOKEN}` } : {}
       };
       return {
         server: { proxy: Object.fromEntries(SERVICE_PATHS.map((path) => [`^${path}$`, target])) }

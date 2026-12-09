@@ -29,7 +29,7 @@ You need Node.js 24 (see `.nvmrc`) and pnpm, which Corepack provides.
 
 ```bash
 pnpm install
-cp apps/self-hosted/.env.example apps/self-hosted/.env   # then set POWERSYNC_ADMIN_TOKEN
+cp apps/self-hosted/.env.example apps/self-hosted/.env   # then set POWERSYNC_API_TOKEN
 pnpm dev
 ```
 

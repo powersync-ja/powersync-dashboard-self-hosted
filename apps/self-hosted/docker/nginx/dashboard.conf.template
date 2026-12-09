@@ -1,6 +1,6 @@
 # Self-hosted Dashboard server: serves the SPA and proxies a closed allowlist of PowerSync Service
 # routes. Rendered by docker-start.sh, which substitutes only the ${SERVICE_*} values it derives from
-# POWERSYNC_ADMIN_URL and ${POWERSYNC_ADMIN_CA_FILE}; every other $ is an nginx variable.
+# POWERSYNC_API_URL and ${POWERSYNC_API_CA_FILE}; every other $ is an nginx variable.
 #
 # The allowlist below is the dashboard's declared dependency on the Service API. Each route is an
 # exact path and a single method; any other method on it, and any other path under /api, is a 404.
@@ -12,9 +12,9 @@ server {
   root /usr/share/nginx/html;
 
   client_max_body_size 5m;
-  proxy_ssl_trusted_certificate ${POWERSYNC_ADMIN_CA_FILE};
+  proxy_ssl_trusted_certificate ${POWERSYNC_API_CA_FILE};
 
-  # The Service, from POWERSYNC_ADMIN_URL. `proxy_pass` names it through $service_url, so nginx
+  # The Service, from POWERSYNC_API_URL. `proxy_pass` names it through $service_url, so nginx
   # resolves its host per request, with this resolver, instead of failing to start while the host
   # does not resolve. A host that does not resolve is a 502, like a Service that refuses the
   # connection. With a variable, `proxy_pass` sends its path as the whole request URI.
@@ -22,7 +22,7 @@ server {
   resolver_timeout 5s;
   set $service_url "${SERVICE_URL}";
   # What the Service is sent as Host and TLS server name: the host as written in
-  # POWERSYNC_ADMIN_URL, even when docker-start.sh connects to it by another name or address.
+  # POWERSYNC_API_URL, even when docker-start.sh connects to it by another name or address.
   set $service_host_header "${SERVICE_HOST_HEADER}";
   set $service_ssl_name "${SERVICE_SSL_NAME}";
 

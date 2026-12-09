@@ -53,19 +53,19 @@ const TROUBLESHOOTING: Record<ServiceFailureKind | 'unknown', Troubleshooting> =
     description: (
       <>
         The dashboard is running, but its proxy couldn’t connect to the Service at{' '}
-        <InlineCode>POWERSYNC_ADMIN_URL</InlineCode>.
+        <InlineCode>POWERSYNC_API_URL</InlineCode>.
       </>
     ),
     steps: (
       <>
         <li>Check that the PowerSync Service is running.</li>
         <li>
-          Check that <InlineCode>POWERSYNC_ADMIN_URL</InlineCode> is the Service’s API URL as the dashboard container
+          Check that <InlineCode>POWERSYNC_API_URL</InlineCode> is the Service’s API URL as the dashboard container
           reaches it: its host name resolves there, and the port is open from it.
         </li>
         <li>
           For an <InlineCode>https</InlineCode> URL, check that the Service’s certificate is trusted. For a private
-          certificate authority, set <InlineCode>POWERSYNC_ADMIN_CA_FILE</InlineCode> to its CA bundle.
+          certificate authority, set <InlineCode>POWERSYNC_API_CA_FILE</InlineCode> to its CA bundle.
         </li>
         <li>
           The dashboard container’s log says why its proxy failed, such as a refused connection or an untrusted
@@ -98,8 +98,8 @@ const TROUBLESHOOTING: Record<ServiceFailureKind | 'unknown', Troubleshooting> =
     steps: (
       <>
         <li>
-          Check that the dashboard’s token (<InlineCode>POWERSYNC_ADMIN_TOKEN_FILE</InlineCode> or{' '}
-          <InlineCode>POWERSYNC_ADMIN_TOKEN</InlineCode>) is one of the Service’s <InlineCode>api.tokens</InlineCode>.
+          Check that the dashboard’s token (<InlineCode>POWERSYNC_API_TOKEN_FILE</InlineCode> or{' '}
+          <InlineCode>POWERSYNC_API_TOKEN</InlineCode>) is one of the Service’s <InlineCode>api.tokens</InlineCode>.
         </li>
         <li>The Service reads its tokens when it starts: restart it after adding the dashboard’s.</li>
         <li>Restart the dashboard after changing its token.</li>

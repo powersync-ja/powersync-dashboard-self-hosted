@@ -3,11 +3,11 @@
 # public runtime config into the writable /tmp/nginx, then runs nginx in the foreground.
 #
 # Configuration (see apps/self-hosted/docker/README.md):
-#   POWERSYNC_ADMIN_URL          required  Internal URL of the Service API, used only by the proxy.
-#   POWERSYNC_CLIENT_URL         required  Public URL client SDKs connect to; shown in the browser.
-#   POWERSYNC_ADMIN_TOKEN_FILE   one of    File holding the dashboard's dedicated Service token.
-#   POWERSYNC_ADMIN_TOKEN        these     The token itself; used only when no _FILE is set.
-#   POWERSYNC_ADMIN_CA_FILE      optional  CA bundle for an https Service; defaults to the system's.
+#   POWERSYNC_API_URL            required  Internal URL of the Service API, used only by the proxy.
+#   POWERSYNC_INSTANCE_URL       required  Public URL client SDKs connect to; shown in the browser.
+#   POWERSYNC_API_TOKEN_FILE     one of    File holding the dashboard's dedicated Service token.
+#   POWERSYNC_API_TOKEN          these     The token itself; used only when no _FILE is set.
+#   POWERSYNC_API_CA_FILE        optional  CA bundle for an https Service; defaults to the system's.
 #   POWERSYNC_SKIP_SERVICE_VERSION_CHECK
 #                                optional  `true` runs against a Service below the Minimum Service
 #                                          Version, untested; `false` by default.
@@ -41,10 +41,10 @@ require_url() {
 
 # --- URLs -------------------------------------------------------------------------------------
 
-admin_url=${POWERSYNC_ADMIN_URL:-}
-client_url=${POWERSYNC_CLIENT_URL:-}
-require_url POWERSYNC_ADMIN_URL "$admin_url"
-require_url POWERSYNC_CLIENT_URL "$client_url"
+admin_url=${POWERSYNC_API_URL:-}
+client_url=${POWERSYNC_INSTANCE_URL:-}
+require_url POWERSYNC_API_URL "$admin_url"
+require_url POWERSYNC_INSTANCE_URL "$client_url"
 # Route paths are appended to the admin URL, so drop a trailing slash.
 admin_url=${admin_url%/}
 
@@ -134,37 +134,37 @@ if [ "$needs_resolver" = true ]; then
     resolver="$resolver $(bracket_ipv6 "$nameserver")"
   done
   [ -n "$resolver" ] ||
-    fail "/etc/resolv.conf names no nameserver to resolve the host in POWERSYNC_ADMIN_URL; use an IP address or a name in /etc/hosts."
+    fail "/etc/resolv.conf names no nameserver to resolve the host in POWERSYNC_API_URL; use an IP address or a name in /etc/hosts."
   # `valid` caps how long an answer is kept, below the TTL of 600s Docker's DNS gives, so a
   # recreated Service container is found again within seconds.
   resolver="resolver$resolver valid=10s;"
 fi
 
 # --- Token ------------------------------------------------------------------------------------
-# Precedence: POWERSYNC_ADMIN_TOKEN_FILE wins. POWERSYNC_ADMIN_TOKEN is the fallback, used only
+# Precedence: POWERSYNC_API_TOKEN_FILE wins. POWERSYNC_API_TOKEN is the fallback, used only
 # when no file is configured; setting both logs a warning and ignores the variable.
 
-token_file=${POWERSYNC_ADMIN_TOKEN_FILE:-}
+token_file=${POWERSYNC_API_TOKEN_FILE:-}
 if [ -n "$token_file" ]; then
-  if [ -n "${POWERSYNC_ADMIN_TOKEN:-}" ]; then
-    echo "dashboard: both POWERSYNC_ADMIN_TOKEN_FILE and POWERSYNC_ADMIN_TOKEN are set; using POWERSYNC_ADMIN_TOKEN_FILE." >&2
+  if [ -n "${POWERSYNC_API_TOKEN:-}" ]; then
+    echo "dashboard: both POWERSYNC_API_TOKEN_FILE and POWERSYNC_API_TOKEN are set; using POWERSYNC_API_TOKEN_FILE." >&2
   fi
   # Docker creates a directory for a bind mount whose source does not exist, so a mistyped host
   # path arrives as an empty directory rather than a missing file.
   [ ! -d "$token_file" ] ||
-    fail "POWERSYNC_ADMIN_TOKEN_FILE names a directory. If it is a bind mount, its source file does not exist on the host: Docker creates a directory in its place."
-  [ -f "$token_file" ] || fail "POWERSYNC_ADMIN_TOKEN_FILE does not name a file."
-  [ -r "$token_file" ] || fail "POWERSYNC_ADMIN_TOKEN_FILE is not readable by the dashboard user (uid $(id -u))."
-  token=$(cat "$token_file") || fail "POWERSYNC_ADMIN_TOKEN_FILE could not be read."
-  token_source=POWERSYNC_ADMIN_TOKEN_FILE
-elif [ -n "${POWERSYNC_ADMIN_TOKEN:-}" ]; then
-  token=$POWERSYNC_ADMIN_TOKEN
-  token_source=POWERSYNC_ADMIN_TOKEN
+    fail "POWERSYNC_API_TOKEN_FILE names a directory. If it is a bind mount, its source file does not exist on the host: Docker creates a directory in its place."
+  [ -f "$token_file" ] || fail "POWERSYNC_API_TOKEN_FILE does not name a file."
+  [ -r "$token_file" ] || fail "POWERSYNC_API_TOKEN_FILE is not readable by the dashboard user (uid $(id -u))."
+  token=$(cat "$token_file") || fail "POWERSYNC_API_TOKEN_FILE could not be read."
+  token_source=POWERSYNC_API_TOKEN_FILE
+elif [ -n "${POWERSYNC_API_TOKEN:-}" ]; then
+  token=$POWERSYNC_API_TOKEN
+  token_source=POWERSYNC_API_TOKEN
 else
-  fail "Set POWERSYNC_ADMIN_TOKEN_FILE (recommended) or POWERSYNC_ADMIN_TOKEN to the dashboard's Service token."
+  fail "Set POWERSYNC_API_TOKEN_FILE (recommended) or POWERSYNC_API_TOKEN to the dashboard's Service token."
 fi
 # The process environment is inherited by nginx; keep the token out of it.
-unset POWERSYNC_ADMIN_TOKEN
+unset POWERSYNC_API_TOKEN
 
 # A secret file usually ends in a newline, which command substitution already dropped; drop a
 # Windows line ending too.
@@ -179,9 +179,9 @@ fi
 
 # --- CA bundle --------------------------------------------------------------------------------
 
-ca_file=${POWERSYNC_ADMIN_CA_FILE:-$DEFAULT_CA_FILE}
-printf '%s' "$ca_file" | grep -Eqx '/[A-Za-z0-9._/-]+' || fail "POWERSYNC_ADMIN_CA_FILE must be an absolute path."
-[ -r "$ca_file" ] || fail "POWERSYNC_ADMIN_CA_FILE is not a readable file."
+ca_file=${POWERSYNC_API_CA_FILE:-$DEFAULT_CA_FILE}
+printf '%s' "$ca_file" | grep -Eqx '/[A-Za-z0-9._/-]+' || fail "POWERSYNC_API_CA_FILE must be an absolute path."
+[ -r "$ca_file" ] || fail "POWERSYNC_API_CA_FILE is not a readable file."
 
 # --- Service version check --------------------------------------------------------------------
 
@@ -201,8 +201,8 @@ mkdir -p "$RUNTIME_DIR/conf.d" "$RUNTIME_DIR/www" \
 # The single quotes are deliberate: envsubst takes the list of variables to substitute.
 # shellcheck disable=SC2016
 SERVICE_URL=$service_url SERVICE_HOST_HEADER=$service_host_header SERVICE_SSL_NAME=$service_host \
-  SERVICE_RESOLVER=$resolver POWERSYNC_ADMIN_CA_FILE=$ca_file \
-  envsubst '${SERVICE_URL} ${SERVICE_HOST_HEADER} ${SERVICE_SSL_NAME} ${SERVICE_RESOLVER} ${POWERSYNC_ADMIN_CA_FILE}' \
+  SERVICE_RESOLVER=$resolver POWERSYNC_API_CA_FILE=$ca_file \
+  envsubst '${SERVICE_URL} ${SERVICE_HOST_HEADER} ${SERVICE_SSL_NAME} ${SERVICE_RESOLVER} ${POWERSYNC_API_CA_FILE}' \
   <"$TEMPLATE" >"$RUNTIME_DIR/conf.d/dashboard.conf"
 
 printf 'proxy_set_header Authorization "Bearer %s";\n' "$token" >"$RUNTIME_DIR/service-token.conf"

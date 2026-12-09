@@ -47,9 +47,9 @@ export function SyncTestPage() {
       ) : (
         <Alert>
           <TriangleAlert />
-          <AlertTitle>No Client URL Configured</AlertTitle>
+          <AlertTitle>No Instance URL Configured</AlertTitle>
           <AlertDescription>
-            Set POWERSYNC_CLIENT_URL on the dashboard container to the PowerSync URL your apps connect to.
+            Set POWERSYNC_INSTANCE_URL on the dashboard container to the PowerSync URL your apps connect to.
           </AlertDescription>
         </Alert>
       )}

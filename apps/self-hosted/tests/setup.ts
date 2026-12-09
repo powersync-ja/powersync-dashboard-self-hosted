@@ -14,12 +14,15 @@ afterEach(() => {
   globalThis.localStorage.clear();
 });
 
-// Radix primitives (ScrollArea, Tooltip) observe their size.
-globalThis.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn()
-}));
+// Radix primitives (ScrollArea, Tooltip) observe their size. They construct it with `new`, so the
+// implementation is a class.
+globalThis.ResizeObserver = vi.fn(
+  class {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+  }
+);
 
 // The theme and the sidebar's mobile breakpoint read media queries.
 Object.defineProperty(window, 'matchMedia', {

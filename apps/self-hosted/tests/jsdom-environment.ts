@@ -2,12 +2,12 @@
  * jsdom, keeping Node's `AbortController` and `AbortSignal`. jsdom replaces them with its own,
  * whose signals Node's `fetch` rejects, so a query's abort signal would fail every request.
  */
-import type { Environment } from 'vitest/environments';
-import { builtinEnvironments } from 'vitest/environments';
+import type { Environment } from 'vitest/runtime';
+import { builtinEnvironments } from 'vitest/runtime';
 
 export default {
   name: 'jsdom-with-node-fetch',
-  transformMode: 'web',
+  viteEnvironment: 'client',
   async setup(global, options) {
     const { AbortController, AbortSignal } = global as typeof globalThis;
     const environment = await builtinEnvironments.jsdom.setup(global, options);

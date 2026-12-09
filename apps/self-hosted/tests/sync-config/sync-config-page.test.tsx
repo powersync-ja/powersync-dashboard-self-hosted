@@ -145,18 +145,19 @@ describe('Sync Config page', () => {
   describe('API-managed Sync Config', () => {
     it('deploys a draft through the Service and clears it once accepted', async () => {
       arrangeService({ active: null });
-      const deployed = vi.fn(async ({ request }: { request: Request }) => {
-        deployed.bodies.push(await request.json());
-        return serviceData({ slot_name: 'slot_2' });
-      }) as ReturnType<typeof vi.fn> & { bodies: unknown[] };
-      deployed.bodies = [];
-      server.use(onDeploy(deployed));
+      const deployedBodies: unknown[] = [];
+      server.use(
+        onDeploy(async ({ request }) => {
+          deployedBodies.push(await request.json());
+          return serviceData({ slot_name: 'slot_2' });
+        })
+      );
       const { user, storage } = renderApp('/instance/sync-streams');
 
       await editTo(user, EDITED);
       await user.click(screen.getByRole('button', { name: 'Deploy' }));
 
-      await waitFor(() => expect(deployed.bodies).toEqual([{ content: EDITED }]));
+      await waitFor(() => expect(deployedBodies).toEqual([{ content: EDITED }]));
       await waitFor(() => expect(storedDraft(storage)).toBeNull());
       expect(screen.queryByText('Config-Managed Sync Config')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Copy YAML' })).not.toBeInTheDocument();

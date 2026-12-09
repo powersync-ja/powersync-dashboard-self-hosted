@@ -37,7 +37,7 @@
     "@powersync-dashboard/typescript-config": "workspace:*",
     "@tailwindcss/vite": "^4.2.2",
     "@tanstack/router-plugin": "^1.168.35",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^22.19.17",
@@ -53,6 +53,6 @@
     "vite-plugin-node-polyfills": "^0.25.0",
     "vite-plugin-wasm": "^3.6.0",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }

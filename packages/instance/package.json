@@ -51,7 +51,7 @@
     "@tanstack/react-router": "^1.170.32",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "peerDependenciesMeta": {
     "vitest": {
@@ -62,9 +62,10 @@
     "@powersync-dashboard/eslint-config": "workspace:*",
     "@powersync-dashboard/typescript-config": "workspace:*",
     "@tanstack/react-query": "^5.99.0",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^22.19.17",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.2.0",
@@ -74,6 +75,6 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.2",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }

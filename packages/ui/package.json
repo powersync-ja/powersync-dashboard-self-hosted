@@ -76,7 +76,7 @@
     "@powersync-dashboard/eslint-config": "workspace:*",
     "@powersync-dashboard/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "^4.2.2",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@turbo/gen": "^2.9.6",
@@ -86,14 +86,13 @@
     "@types/react-credit-cards": "^0.8.4",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.2.0",
-    "@vitest/ui": "^3.2.4",
-    "happy-dom": "^19.0.2",
+    "@vitest/ui": "^5.1.2",
     "jsdom": "^26.1.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }

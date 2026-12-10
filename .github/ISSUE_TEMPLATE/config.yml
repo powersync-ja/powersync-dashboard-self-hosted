@@ -1,0 +1,11 @@
+#  Mirrored as-is to the public powersync-ja/powersync-dashboard-self-hosted repository by
+#  Copybara (scripts/copybara/copy.bara.sky).
+#  Blank issues stay enabled: bug_report.yml is the only template, so other issues need them.
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and Help
+    url: https://discord.gg/powersync
+    about: Ask questions and get help from the PowerSync team and community on Discord.
+  - name: Documentation
+    url: https://docs.powersync.com
+    about: Guides and reference for PowerSync.

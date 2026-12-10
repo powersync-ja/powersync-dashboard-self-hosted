@@ -1,0 +1,95 @@
+#  Mirrored as-is to the public powersync-ja/powersync-dashboard-self-hosted repository by
+#  Copybara (scripts/copybara/copy.bara.sky), so keep the wording product agnostic.
+name: Bug Report
+description: Report something in the dashboard that is broken or not working as expected.
+title: '[Bug]: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Search the existing issues first, and keep each report to one problem.
+        For questions and help, ask on [Discord](https://discord.gg/powersync) instead.
+
+        > [!WARNING]
+        > Issues may be public. Remove API tokens, JWTs, database connection strings and anything else secret from everything you paste or upload.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe the problem, including any error message the dashboard showed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: The smallest set of steps that shows the problem.
+      placeholder: |
+        1. Open Sync Test
+        2. Enter the parameters ...
+        3. Select Connect
+        4. See the error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where in the dashboard does it happen?
+      options:
+        - Health
+        - Sync Streams or Sync Rules
+        - Sync Test
+        - Read Setup
+        - Write Setup
+        - Settings
+        - Navigation or Layout
+        - Something Else
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Page URL
+      description: The page where it happens. The path alone is enough.
+      placeholder: /instance/sync-test
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The dashboard and PowerSync Service versions, if the dashboard shows them (open the version menu to copy both). If it worked in an earlier version, name that version too.
+      placeholder: Dashboard v0.1.4, PowerSync Service v1.15.0
+
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 142, macOS 26
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Errors
+      description: Browser console errors, failed network responses or PowerSync Service logs. Paste only the relevant lines, with secrets removed.
+      render: shell
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Recordings
+      description: Drag images or short recordings into this box.

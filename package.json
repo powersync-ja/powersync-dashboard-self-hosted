@@ -28,7 +28,7 @@
   "devDependencies": {
     "@powersync-dashboard/eslint-config": "workspace:*",
     "@powersync-dashboard/typescript-config": "workspace:*",
-    "@typescript-eslint/parser": "^8.58.2",
+    "@typescript-eslint/parser": "^8.75.0",
     "eslint": "^9.39.4",
     "npm-check-updates": "^18.3.1",
     "prettier": "^3.8.4",

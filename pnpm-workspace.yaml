@@ -11,6 +11,7 @@ allowBuilds:
 overrides:
   'reselect': '5.1.0' # 5.1.1 was published without provenance
   'undici-types': '6.19.2' # 6.21.0 was published without provenance
+  'dompurify': '^3.5.0' # monaco-editor pins a DOMPurify with open XSS advisories
   'tailwind-merge': '^3.5.0'
   '@trickfilm400/rollup-plugin-off-main-thread': '4.0.0-pre1' # Previous version 3.0.0-pre1 was published without provenance
 

@@ -6,7 +6,6 @@
  * `@powersync/docs-content`.
  */
 
-export { useWritePathSelection } from './write-path/useWritePathSelection';
-export { WriteBackendSelector } from './write-path/WriteBackendSelector';
-export { WritePathSteps, type WritePathPrompt } from './write-path/WritePathSteps';
+export { WriteSetup, type WriteSetupProps } from './write-path/WriteSetup';
+export type { WritePathPrompt } from './write-path/WritePathSteps';
 export { WRITE_PATH_OVERVIEW_DOCS_URL, type WriteBackend } from './write-path/write-backends';

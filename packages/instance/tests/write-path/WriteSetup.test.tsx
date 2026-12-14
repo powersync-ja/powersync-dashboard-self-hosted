@@ -2,10 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { createInMemoryInstanceData } from '../../src/testing';
-import { useInstanceData } from '../../src/instance-data/InstanceDataProvider';
-import { useWritePathSelection } from '../../src/write-path/useWritePathSelection';
-import { WriteBackendSelector } from '../../src/write-path/WriteBackendSelector';
-import { type WritePathPrompt, WritePathSteps } from '../../src/write-path/WritePathSteps';
+import { WriteSetup, type WritePathPrompt } from '../../src/write-path';
 import { renderWithInstanceData } from '../lib/render';
 
 vi.mock('@powersync-dashboard/ui/monaco', () => ({
@@ -19,27 +16,7 @@ const CLIENT_URL = 'https://client.example.com';
 const PLACEHOLDER = '[Your PowerSync instance URL or self-hosted endpoint]';
 const WRITE_PATH_DOCS = 'https://docs.powersync.com/handling-writes/write-path';
 
-/** Composes the feature the way an app's Write Setup page does. */
-function WritePathHarness({ onPrompt }: { onPrompt?: (prompt: WritePathPrompt) => void }) {
-  const { connectionUrls } = useInstanceData();
-  const { writeBackend, language, selectWriteBackend, selectLanguage } = useWritePathSelection();
-  return (
-    <>
-      <WriteBackendSelector writeBackend={writeBackend} onWriteBackendChange={selectWriteBackend} />
-      <WritePathSteps
-        writeBackend={writeBackend}
-        onWriteBackendChange={selectWriteBackend}
-        language={language}
-        onLanguageChange={selectLanguage}
-        clientUrl={connectionUrls.client}
-        renderPrompt={(prompt) => {
-          onPrompt?.(prompt);
-          return <div data-testid={`prompt-${prompt.id}`}>{prompt.description}</div>;
-        }}
-      />
-    </>
-  );
-}
+const renderPrompt = ({ id, description }: WritePathPrompt) => <div data-testid={`prompt-${id}`}>{description}</div>;
 
 const instance = (overrides: Parameters<typeof createInMemoryInstanceData>[0] = {}) =>
   createInMemoryInstanceData({ connectionUrls: { client: CLIENT_URL }, ...overrides });
@@ -61,9 +38,9 @@ const chooseLanguage = async (user: ReturnType<typeof userEvent.setup>, label: s
   await user.click(screen.getByRole('option', { name: label }));
 };
 
-describe('Write Path guide', () => {
+describe('Write Setup', () => {
   it('asks for a Write Backend before showing the steps', () => {
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, { instanceData: instance() });
 
     expect(screen.queryByRole('list'), 'no steps until a backend is picked').toBeNull();
     expect(
@@ -73,7 +50,7 @@ describe('Write Path guide', () => {
   });
 
   it('offers four choices, with Supabase’s options hidden until Supabase is picked', () => {
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, { instanceData: instance() });
 
     const choices = within(screen.getByRole('radiogroup', { name: 'Backend' })).getAllByRole('radio');
     expect(choices).toHaveLength(4);
@@ -81,7 +58,9 @@ describe('Write Path guide', () => {
   });
 
   it('starts an instance that uses Supabase auth on Supabase PostgREST', () => {
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
+      instanceData: instance({ supabaseAuth: true })
+    });
 
     expect(supabaseChoice()).toBeChecked();
     expect(backendRadio('Supabase PostgREST')).toBeChecked();
@@ -93,7 +72,7 @@ describe('Write Path guide', () => {
 
   it('opens Supabase’s options on its most common one, and switches to the Edge Function', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, { instanceData: instance() });
 
     await user.click(supabaseChoice());
     expect(backendRadio('Supabase PostgREST')).toBeChecked();
@@ -110,7 +89,7 @@ describe('Write Path guide', () => {
 
   it('shows each Supabase option’s badge and trade-off', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, { instanceData: instance() });
 
     await user.click(supabaseChoice());
 
@@ -124,7 +103,7 @@ describe('Write Path guide', () => {
 
   it('shows the reference uploader filled with the client URL for the Reference Implementation', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, { instanceData: instance() });
 
     await user.click(backendRadio('Reference Implementation'));
     expect(languageSelect(), 'TypeScript, as Read Setup starts').toHaveTextContent('TypeScript');
@@ -146,7 +125,9 @@ describe('Write Path guide', () => {
     ['Own Stack', 'reference-write-implementation#connect-your-app']
   ])('links Step 2 for %s to the docs that explain its code', async (backend, path) => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
+      instanceData: instance({ supabaseAuth: true })
+    });
 
     await user.click(backendRadio(backend));
 
@@ -155,7 +136,9 @@ describe('Write Path guide', () => {
 
   it('shows the Supabase uploader and the PowerSync URL to configure for PostgREST', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
+      instanceData: instance({ supabaseAuth: true })
+    });
 
     await chooseLanguage(user, 'TypeScript');
 
@@ -166,7 +149,16 @@ describe('Write Path guide', () => {
 
   it('falls back to the reference uploader, and says so, for an SDK without a Supabase uploader', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+    const onWriteBackendChange = vi.fn();
+    const onLanguageChange = vi.fn();
+    const first = renderWithInstanceData(
+      <WriteSetup
+        renderPrompt={renderPrompt}
+        onWriteBackendChange={onWriteBackendChange}
+        onLanguageChange={onLanguageChange}
+      />,
+      { instanceData: instance({ supabaseAuth: true }) }
+    );
 
     await chooseLanguage(user, 'Rust');
 
@@ -175,14 +167,27 @@ describe('Write Path guide', () => {
     expect(clientStep()).toHaveTextContent(/works with the Supabase Edge Function option instead/);
     expect(screen.queryByText(CLIENT_URL), 'the reference uploader has the URL in its code').toBeNull();
 
+    expect(backendRadio('Supabase PostgREST')).toBeChecked();
+    expect(onWriteBackendChange).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Switch to Edge Function' }));
 
     expect(backendRadio('Supabase Edge Function')).toBeChecked();
+    expect(onWriteBackendChange).toHaveBeenCalledExactlyOnceWith('supabase-edge-function', 'button');
+    expect(onLanguageChange).toHaveBeenCalledExactlyOnceWith('rust');
+
+    first.unmount();
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
+      instanceData: instance({ supabaseAuth: true })
+    });
+    expect(backendRadio('Supabase Edge Function')).toBeChecked();
+    expect(languageSelect()).toHaveTextContent('Rust');
   });
 
   it('tells Edge Function users to write a Supabase authenticator for an SDK without one', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ supabaseAuth: true }) });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
+      instanceData: instance({ supabaseAuth: true })
+    });
 
     await user.click(backendRadio('Supabase Edge Function'));
     await chooseLanguage(user, 'Rust');
@@ -198,8 +203,8 @@ describe('Write Path guide', () => {
 
   it('gives an Existing API the uploader prompt instead of an uploader', async () => {
     const user = userEvent.setup();
-    const onPrompt = vi.fn();
-    renderWithInstanceData(<WritePathHarness onPrompt={onPrompt} />, { instanceData: instance() });
+    const onPrompt = vi.fn(renderPrompt);
+    renderWithInstanceData(<WriteSetup renderPrompt={onPrompt} />, { instanceData: instance() });
 
     await user.click(backendRadio('Existing API'));
 
@@ -216,7 +221,7 @@ describe('Write Path guide', () => {
 
   it('gives Own Stack the build-your-own-backend prompt and the reference uploader', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance() });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, { instanceData: instance() });
 
     await user.click(backendRadio('Own Stack'));
 
@@ -227,7 +232,7 @@ describe('Write Path guide', () => {
 
   it('opens on the language Read Setup remembered for the instance', async () => {
     localStorage.setItem('powersync-dashboard:client-sdk-language:instance_1', 'dart');
-    renderWithInstanceData(<WritePathHarness />, {
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
     });
 
@@ -235,7 +240,7 @@ describe('Write Path guide', () => {
   });
 
   it('does not remember the default language until one is picked', () => {
-    renderWithInstanceData(<WritePathHarness />, {
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
     });
 
@@ -245,7 +250,7 @@ describe('Write Path guide', () => {
 
   it('remembers the language picked here for Read Setup', async () => {
     const user = userEvent.setup();
-    renderWithInstanceData(<WritePathHarness />, {
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
     });
 
@@ -256,20 +261,22 @@ describe('Write Path guide', () => {
 
   it('remembers the Write Backend picked for the instance', async () => {
     const user = userEvent.setup();
-    const first = renderWithInstanceData(<WritePathHarness />, {
+    const first = renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
       instanceData: instance({ instanceId: 'instance_1' })
     });
     await user.click(backendRadio('Own Stack'));
     first.unmount();
 
-    renderWithInstanceData(<WritePathHarness />, { instanceData: instance({ instanceId: 'instance_1' }) });
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
+      instanceData: instance({ instanceId: 'instance_1' })
+    });
 
     expect(backendRadio('Own Stack')).toBeChecked();
   });
 
   it('prefers the remembered Write Backend over the Supabase auth default', () => {
     localStorage.setItem('powersync-dashboard:write-backend:instance_1', 'reference-api');
-    renderWithInstanceData(<WritePathHarness />, {
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
     });
 
@@ -279,16 +286,98 @@ describe('Write Path guide', () => {
 
   it('ignores a remembered Write Backend that no longer exists', () => {
     localStorage.setItem('powersync-dashboard:write-backend:instance_1', 'write-route');
-    renderWithInstanceData(<WritePathHarness />, {
+    renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
       instanceData: instance({ instanceId: 'instance_1', supabaseAuth: true })
     });
 
     expect(backendRadio('Supabase PostgREST')).toBeChecked();
   });
 
+  it('applies late Supabase auth silently and leaves displayed defaults unremembered when reselected', async () => {
+    const user = userEvent.setup();
+    const onWriteBackendChange = vi.fn();
+    const onLanguageChange = vi.fn();
+    const rendered = renderWithInstanceData(
+      <WriteSetup
+        renderPrompt={renderPrompt}
+        onWriteBackendChange={onWriteBackendChange}
+        onLanguageChange={onLanguageChange}
+      />,
+      { instanceData: instance({ instanceId: 'instance_1', supabaseAuth: false }) }
+    );
+
+    rendered.setInstanceData(instance({ instanceId: 'instance_1', supabaseAuth: true }));
+    expect(backendRadio('Supabase PostgREST')).toBeChecked();
+    await user.click(backendRadio('Supabase PostgREST'));
+    await chooseLanguage(user, 'TypeScript');
+
+    expect(localStorage.getItem('powersync-dashboard:write-backend:instance_1')).toBeNull();
+    expect(localStorage.getItem('powersync-dashboard:client-sdk-language:instance_1')).toBeNull();
+    expect(onWriteBackendChange).not.toHaveBeenCalled();
+    expect(onLanguageChange).not.toHaveBeenCalled();
+  });
+
+  it('preserves an explicit choice when Supabase auth arrives and silently restores choices across instances', async () => {
+    const user = userEvent.setup();
+    const onWriteBackendChange = vi.fn();
+    const onLanguageChange = vi.fn();
+    const rendered = renderWithInstanceData(
+      <WriteSetup
+        renderPrompt={renderPrompt}
+        onWriteBackendChange={onWriteBackendChange}
+        onLanguageChange={onLanguageChange}
+      />,
+      { instanceData: instance({ instanceId: 'instance_1', supabaseAuth: false }), isKeyedByInstance: true }
+    );
+    await user.click(backendRadio('Own Stack'));
+    await chooseLanguage(user, 'Dart');
+    rendered.setInstanceData(instance({ instanceId: 'instance_1', supabaseAuth: true }));
+    expect(backendRadio('Own Stack')).toBeChecked();
+
+    rendered.setInstanceData(instance({ instanceId: 'instance_2', supabaseAuth: true }));
+    expect(backendRadio('Supabase PostgREST')).toBeChecked();
+    expect(languageSelect()).toHaveTextContent('TypeScript');
+
+    rendered.setInstanceData(instance({ instanceId: 'instance_1', supabaseAuth: true }));
+    expect(backendRadio('Own Stack')).toBeChecked();
+    expect(languageSelect()).toHaveTextContent('Dart');
+    expect(onWriteBackendChange).toHaveBeenCalledExactlyOnceWith('own-stack', 'radio');
+    expect(onLanguageChange).toHaveBeenCalledExactlyOnceWith('dart');
+  });
+
+  it('applies and reports choices even when the browser blocks storage', async () => {
+    const user = userEvent.setup();
+    const onWriteBackendChange = vi.fn();
+    const onLanguageChange = vi.fn();
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    try {
+      renderWithInstanceData(
+        <WriteSetup
+          renderPrompt={renderPrompt}
+          onWriteBackendChange={onWriteBackendChange}
+          onLanguageChange={onLanguageChange}
+        />,
+        { instanceData: instance() }
+      );
+      await user.click(backendRadio('Reference Implementation'));
+      await chooseLanguage(user, 'Dart');
+
+      expect(await screen.findByTestId('file-lib/powersync_uploader.dart')).toHaveTextContent(CLIENT_URL);
+      expect(onWriteBackendChange).toHaveBeenCalledExactlyOnceWith('reference-api', 'radio');
+      expect(onLanguageChange).toHaveBeenCalledExactlyOnceWith('dart');
+    } finally {
+      read.mockRestore();
+      write.mockRestore();
+    }
+  });
+
   it('resets the Write Backend when the instance changes', async () => {
     const user = userEvent.setup();
-    const rendered = renderWithInstanceData(<WritePathHarness />, {
+    const rendered = renderWithInstanceData(<WriteSetup renderPrompt={renderPrompt} />, {
       instanceData: instance({ instanceId: 'instance_1' })
     });
     await user.click(backendRadio('Own Stack'));

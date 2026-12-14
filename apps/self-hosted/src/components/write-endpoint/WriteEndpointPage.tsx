@@ -1,10 +1,5 @@
 import { useInstanceData } from '@powersync-dashboard/instance';
-import {
-  useWritePathSelection,
-  WRITE_PATH_OVERVIEW_DOCS_URL,
-  WriteBackendSelector,
-  WritePathSteps
-} from '@powersync-dashboard/instance/write-path';
+import { WRITE_PATH_OVERVIEW_DOCS_URL, WriteSetup } from '@powersync-dashboard/instance/write-path';
 import { Alert, AlertDescription, AlertTitle, PageLayout, PromptCard } from '@powersync-dashboard/ui';
 import { TriangleAlert } from 'lucide-react';
 
@@ -14,7 +9,6 @@ import { TriangleAlert } from 'lucide-react';
  */
 export function WriteEndpointPage() {
   const { connectionUrls } = useInstanceData();
-  const { writeBackend, language, selectWriteBackend, selectLanguage } = useWritePathSelection();
 
   return (
     <PageLayout
@@ -32,14 +26,7 @@ export function WriteEndpointPage() {
         </Alert>
       )}
 
-      <WriteBackendSelector writeBackend={writeBackend} onWriteBackendChange={selectWriteBackend} />
-
-      <WritePathSteps
-        writeBackend={writeBackend}
-        onWriteBackendChange={selectWriteBackend}
-        language={language}
-        onLanguageChange={selectLanguage}
-        clientUrl={connectionUrls.client}
+      <WriteSetup
         renderPrompt={({ id, prompt, description }) => (
           <PromptCard key={id} description={description} prompt={prompt} />
         )}

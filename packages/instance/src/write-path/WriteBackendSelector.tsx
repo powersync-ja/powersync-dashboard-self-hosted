@@ -33,7 +33,7 @@ const OWN_BACKENDS = WRITE_BACKEND_CONFIGS.filter((backend) => backend.group ===
 const SUPABASE_BACKENDS = WRITE_BACKEND_CONFIGS.filter((backend) => backend.group === 'supabase');
 
 /**
- * Controlled: the page holds the selection, so it can render the steps that follow from it.
+ * Controlled: Write Setup holds the selection, so it can render the steps that follow from it.
  * Supabase is one choice beside the others; its routes open underneath once it is picked.
  */
 export function WriteBackendSelector({ writeBackend, onWriteBackendChange }: WriteBackendSelectorProps) {
